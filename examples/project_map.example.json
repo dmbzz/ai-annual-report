@@ -1,0 +1,30 @@
+{
+  "projects": [
+    {
+      "id": "my-app",
+      "title": "示例项目 MyApp",
+      "safeTitle": "跨端应用主线",
+      "category": "【开发】",
+      "safeCategory": "软件开发",
+      "icon": "💻",
+      "summary": "跨多个会话与平台协作完成的示例项目。",
+      "safeSummary": "跨平台持续演进的核心应用工程。",
+      "workstreams": [
+        {
+          "label": "核心功能开发",
+          "safeLabel": "核心模块研发",
+          "detail": "架构设计与主要业务实现",
+          "safeDetail": "系统架构设计与核心业务实现",
+          "members": ["codex:xxxxxxxx"]
+        },
+        {
+          "label": "交接与运维",
+          "safeLabel": "跨平台交接与运维",
+          "detail": "代码梳理、迁移与故障排查",
+          "safeDetail": "代码库梳理、迁移与稳定性维护",
+          "members": ["antigravity:yyyyyyyy", "workbuddy:zzzzzzzz"]
+        }
+      ]
+    }
+  ]
+}

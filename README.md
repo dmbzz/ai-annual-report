@@ -1,0 +1,80 @@
+# AI 年报 (`ai-annual-report`)
+
+一个 **100% 本地离线、零外部依赖** 的跨平台 AI 编程助手年度/月度算力报告生成 Skill。
+
+自动扫描你本机的 **Antigravity**、**Codex**、**WorkBuddy** 和 **Claude Code** 日志，生成单文件交互式 HTML 年度报告——支持默认翻页模式、完整长卷总览、最耗算力项目深度拆解，以及仅在分享弹窗内开启的隐私脱敏长图 PNG 导出。
+
+## 核心特性
+
+- **多平台自动汇聚**：支持 Antigravity、Codex（含 `.jsonl.zst` 原生解压）、WorkBuddy（含 `workbuddy.db` 元数据与定时任务归并）、Claude Code，可在报告顶部一键切换「全平台 / 单平台」视角。
+- **11 幕交互叙事**：
+  1. 纯主题封面（零数据）
+  2. 年度核心数字与跨平台分布（总吞吐 / 净消耗双口径）
+  3. 消耗排行 Top 10（默认 Top 5 可展开，支持按项目 / 按领域）
+  4. **最耗算力项目深度拆解**（消耗板块、主线程 vs 子 Agent 分工、高频工具动作、攻坚峰值 5 天）
+  5. 月度趋势、巅峰日与活跃热力图
+  6. 1 分钟 / 5 分钟瞬时吞吐峰值
+  7. 24 小时生物钟与按星期分布
+  8. 主力模型环形图与 Prompt 缓存账本
+  9. 工具调用与并行协作里程碑
+  10. 领域六维雷达与月度迁徙轴
+  11. 年度身份卡与小红书分享长图入口
+- **克制低疲劳视觉 (`P2-Editorial`)**：黑曜石板岩底色 `#13191b` + 陶土橙 `#d77f70` & 拉丝黄铜 `#bb9558` 点缀，无霓虹光晕与星空粒子，每页聚焦一个核心视觉点。
+- **隐私脱敏仅在分享弹窗出现**：正常阅读界面不摆放任何脱敏/模糊开关；点击「查看分享图 / 晒出我的年度账单」后，可在弹窗内勾选隐私脱敏（默认开启）、强力模糊项目名、隐藏精确日期，并离线导出 `1200×2860` 长卷 PNG 与同步脱敏的小红书配文。
+- **100% 离线 & 零依赖**：仅使用 Node.js 内置模块（推荐 Node.js 22.15+ / 26+ 以支持 `.zst` 与 `node:sqlite`），生成的 HTML 不包含任何外部 CDN、字体或脚本请求。
+
+## 目录结构
+
+```text
+ai-annual-report/
+├── SKILL.md                        # Skill 规范与内容契约
+├── resources/
+│   └── template.html               # P2-Editorial 单文件离线 HTML 模板
+└── scripts/
+    ├── collect.mjs                 # 多平台数据采集与汇总 CLI
+    ├── render.mjs                  # 数据 + 洞察文案 -> 单文件 HTML 渲染器
+    ├── sanitizer.mjs               # 通用路径/标题脱敏、工具归类与价格估算
+    └── adapters/
+        ├── antigravity.mjs
+        ├── codex.mjs
+        ├── workbuddy.mjs
+        └── claude-code.mjs
+examples/
+└── project_map.example.json        # 可选：跨会话/跨平台项目合并映射示例
+```
+
+## 安装作为 Skill
+
+- **Antigravity**：将 `ai-annual-report/` 复制到 `~/.gemini/config/skills/ai-annual-report/`
+- **Codex**：将 `ai-annual-report/` 复制到 `~/.codex/skills/ai-annual-report/`
+
+安装后直接对 Agent 说“帮我生成我的 2026 AI 年度报告”即可触发。
+
+## 命令行直接使用
+
+```bash
+# 1. 采集本机全平台 2026 年日志
+node ai-annual-report/scripts/collect.mjs --year 2026 --out ./output/report_data.json
+
+# （可选）通过本地 project_map.json 合并同一项目的多个会话/平台
+node ai-annual-report/scripts/collect.mjs \
+  --year 2026 \
+  --project-map ./examples/project_map.example.json \
+  --out ./output/report_data.json
+
+# 2. 渲染 100% 离线单文件交互式 HTML 报告
+node ai-annual-report/scripts/render.mjs \
+  --data ./output/report_data.json \
+  --out ./output/ai-annual-report-2026.html
+```
+
+也可以传入 `--insights ./output/insights.json` 覆盖年度身份、各板块总结与零套话脱敏替换文案。
+
+## 隐私说明
+
+- 所有日志解析、统计计算、脱敏替换与 PNG 导出均在你的本地计算机上完成，**不会上传任何数据**。
+- 本仓库默认通过 `.gitignore` 忽略 `output/` 与 `*.local.json`，避免误提交个人报告与会话数据。
+
+## License
+
+[MIT](./LICENSE)
