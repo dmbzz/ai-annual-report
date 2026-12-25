@@ -2,7 +2,7 @@
   "name": "ai-annual-report",
   "displayName": "AI 年报 (AI Annual Report)",
   "version": "1.0.0",
-  "description": "100% offline single-file interactive HTML annual/monthly AI coding agent usage report across Antigravity, Codex, WorkBuddy, and Claude Code.",
+  "description": "AI 年报：100% 本地离线生成跨平台 AI 编程助手年度/月度算力报告（支持 Antigravity / Codex / WorkBuddy / Claude Code），含最耗算力项目深度拆解与隐私脱敏 PNG 长图导出。100% offline interactive HTML annual report across Antigravity, Codex, WorkBuddy, and Claude Code.",
   "author": {
     "name": "dmbzz",
     "url": "https://github.com/dmbzz"
