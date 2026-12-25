@@ -8,7 +8,7 @@
     {
       "name": "ai-annual-report",
       "source": "./",
-      "description": "AI 年报 — 跨平台 AI 编程助手年度算力报告 Skill（支持 Antigravity / Codex / WorkBuddy / Claude Code，100% 离线）"
+      "description": "年度AI使用报告 — 跨平台 AI 编程助手年度算力报告 Skill（支持 Antigravity / Codex / WorkBuddy / Claude Code，100% 离线）"
     }
   ]
 }

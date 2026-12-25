@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>AI 年度算力报告 · Editorial</title>
+<title>年度AI使用报告</title>
 <style>
   :root {
     --bg: #13191b;
@@ -1425,7 +1425,7 @@ window.__REPORT_DATA__ = /*__REPORT_DATA_PLACEHOLDER__*/null;
         <div class="cover-stage">
           <div class="cover-ring"></div>
           <div class="year-chip">${esc(v.meta.year)} · AI WRAPPED</div>
-          <h1 class="cover-title">你的 ${esc(v.meta.year)}<br>数字协奏年度报告</h1>
+          <h1 class="cover-title">你的 ${esc(v.meta.year)}<br>年度AI使用报告</h1>
           <p class="cover-tagline">这一年，从第一行指令到无数个安静的深夜，你和 AI 搭档一起把想法一行行敲成了现实。</p>
           <button class="start-btn" id="startJourneyBtn">开启年度回顾 →</button>
         </div>
@@ -2075,7 +2075,7 @@ window.__REPORT_DATA__ = /*__REPORT_DATA_PLACEHOLDER__*/null;
       ? `第一名占下 ${fmtTok(top1 ? (isNet ? top1.net : top1.tot) : 0)} Token`
       : `最投入项目「${pickPlain(top1?.title, top1?.safeTitle, privMode)}」· ${fmtTok(top1 ? (isNet ? top1.net : top1.tot) : 0)}`;
     return [
-      `我的 ${v.meta.year} AI 年度算力账单出炉了`,
+      `我的 ${v.meta.year} 年度AI使用报告出炉了`,
       `全年${isNet ? '净消耗' : '总吞吐'} ${fmtTok(bigTok)}（≈ ${fmtYi(bigTok)}），AI 输出写了 ${v.overview.threeBodyBooksApprox} 本《三体》`,
       `Prompt 缓存命中率 ${v.overview.cacheHitRatePct}%，省下约 ${fmtNum(coffee)} 杯冰美式`,
       topLine,
@@ -2117,7 +2117,7 @@ window.__REPORT_DATA__ = /*__REPORT_DATA_PLACEHOLDER__*/null;
     const p = v.persona || {};
     ctx.fillStyle = PALETTE.text;
     ctx.font = `800 62px ${F}`;
-    ctx.fillText(`你的 ${v.meta.year} 数字协奏账单`, 72, 174);
+    ctx.fillText(`你的 ${v.meta.year} 年度AI使用报告`, 72, 174);
 
     ctx.fillStyle = PALETTE.muted;
     ctx.font = `400 26px ${F}`;

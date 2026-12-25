@@ -1,4 +1,4 @@
-# AI 年报 (`ai-annual-report`)
+# 年度AI使用报告 (`ai-annual-report`)
 
 一个 **100% 本地离线、零外部依赖** 的跨平台 AI 编程助手年度/月度算力报告生成 Skill。
 
@@ -18,7 +18,7 @@ npx skills add dmbzz/ai-annual-report
 ```
 
 ### 3. WorkBuddy 客户端
-前往 [GitHub Releases](https://github.com/dmbzz/ai-annual-report/releases/latest) 下载 `ai-annual-report-v1.0.0-workbuddy.zip`，然后在 WorkBuddy 客户端进入 **设置 / 技能管理 → 上传技能** 导入即可。
+前往 [GitHub Releases](https://github.com/dmbzz/ai-annual-report/releases/latest) 下载 `ai-annual-report-v1.0.1-workbuddy.zip`，然后在 WorkBuddy 客户端进入 **设置 / 技能管理 → 上传技能** 导入即可。
 
 ### 4. Antigravity / Codex 手动安装
 ```bash
@@ -71,7 +71,7 @@ openclaw skills install ai-annual-report
 │   └── project_map.example.json    # 可选：跨会话/跨平台项目合并映射示例
 └── skills/
     └── ai-annual-report/
-        ├── SKILL.md                # Skill 规范与内容契约 (v1.0.0)
+        ├── SKILL.md                # Skill 规范与内容契约 (v1.0.1)
         ├── resources/
         │   └── template.html       # P2-Editorial 单文件离线 HTML 模板
         └── scripts/
