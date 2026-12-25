@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" fill="none">
+  <!-- P2-Editorial obsidian-slate rounded square with safe margin -->
+  <rect x="20" y="20" width="216" height="216" rx="48" fill="#13191b" stroke="#30393e" stroke-width="4"/>
+  <!-- Subtle orbital ring representing annual cycle -->
+  <circle cx="128" cy="128" r="76" stroke="#30393e" stroke-width="3" stroke-dasharray="6 8"/>
+  <path d="M 128 52 A 76 76 0 0 1 200 104" stroke="#bb9558" stroke-width="4" stroke-linecap="round"/>
+  <!-- Minimalist editorial bars -->
+  <rect x="76" y="138" width="22" height="36" rx="6" fill="#647278"/>
+  <rect x="108" y="112" width="22" height="62" rx="6" fill="#7c9ea8"/>
+  <rect x="140" y="84" width="22" height="90" rx="6" fill="#d77f70"/>
+  <!-- Accent spark dot -->
+  <circle cx="177" cy="75" r="7" fill="#bb9558"/>
+  <!-- Baseline rule -->
+  <line x1="68" y1="184" x2="188" y2="184" stroke="#ebeeef" stroke-width="3" stroke-linecap="round" stroke-opacity="0.7"/>
+</svg>

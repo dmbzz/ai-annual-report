@@ -4,6 +4,40 @@
 
 自动扫描你本机的 **Antigravity**、**Codex**、**WorkBuddy** 和 **Claude Code** 日志，生成单文件交互式 HTML 年度报告——支持默认翻页模式、完整长卷总览、最耗算力项目深度拆解，以及仅在分享弹窗内开启的隐私脱敏长图 PNG 导出。
 
+## 一键安装（各大生态）
+
+### 1. `skills.sh`（通用 CLI，推荐）
+```bash
+npx skills add dmbzz/ai-annual-report
+```
+
+### 2. Claude Code 插件市场
+```text
+/plugin marketplace add dmbzz/ai-annual-report
+/plugin install ai-annual-report@dmbzz-ai-annual-report
+```
+
+### 3. WorkBuddy 客户端
+前往 [GitHub Releases](https://github.com/dmbzz/ai-annual-report/releases/latest) 下载 `ai-annual-report-v1.0.0-workbuddy.zip`，然后在 WorkBuddy 客户端进入 **设置 / 技能管理 → 上传技能** 导入即可。
+
+### 4. Antigravity / Codex 手动安装
+```bash
+git clone https://github.com/dmbzz/ai-annual-report.git
+# Antigravity
+cp -r ai-annual-report/skills/ai-annual-report ~/.gemini/config/skills/
+# Codex
+cp -r ai-annual-report/skills/ai-annual-report ~/.codex/skills/
+```
+安装完成后，直接对 AI 说 **「帮我生成我的 2026 AI 年度报告」** 即可自动触发。
+
+### 5. ClawHub（OpenClaw）
+```bash
+openclaw skills install ai-annual-report
+```
+*(若尚未在 ClawHub 索引，也可直接通过仓库目录发布或使用上方 `npx skills add` 安装。)*
+
+---
+
 ## 核心特性
 
 - **多平台自动汇聚**：支持 Antigravity、Codex（含 `.jsonl.zst` 原生解压）、WorkBuddy（含 `workbuddy.db` 元数据与定时任务归并）、Claude Code，可在报告顶部一键切换「全平台 / 单平台」视角。
@@ -26,44 +60,45 @@
 ## 目录结构
 
 ```text
-ai-annual-report/
-├── SKILL.md                        # Skill 规范与内容契约
-├── resources/
-│   └── template.html               # P2-Editorial 单文件离线 HTML 模板
-└── scripts/
-    ├── collect.mjs                 # 多平台数据采集与汇总 CLI
-    ├── render.mjs                  # 数据 + 洞察文案 -> 单文件 HTML 渲染器
-    ├── sanitizer.mjs               # 通用路径/标题脱敏、工具归类与价格估算
-    └── adapters/
-        ├── antigravity.mjs
-        ├── codex.mjs
-        ├── workbuddy.mjs
-        └── claude-code.mjs
-examples/
-└── project_map.example.json        # 可选：跨会话/跨平台项目合并映射示例
+.
+├── .claude-plugin/
+│   ├── marketplace.json            # Claude Code 插件市场目录
+│   └── plugin.json                 # Claude Code 插件清单
+├── assets/
+│   └── logo.svg                    # 插件图标 (P2-Editorial)
+├── plugin.json                     # Antigravity 插件清单
+├── examples/
+│   └── project_map.example.json    # 可选：跨会话/跨平台项目合并映射示例
+└── skills/
+    └── ai-annual-report/
+        ├── SKILL.md                # Skill 规范与内容契约 (v1.0.0)
+        ├── resources/
+        │   └── template.html       # P2-Editorial 单文件离线 HTML 模板
+        └── scripts/
+            ├── collect.mjs         # 多平台数据采集与汇总 CLI
+            ├── render.mjs          # 数据 + 洞察文案 -> 单文件 HTML 渲染器
+            ├── sanitizer.mjs       # 通用路径/标题脱敏、工具归类与价格估算
+            └── adapters/
+                ├── antigravity.mjs
+                ├── codex.mjs
+                ├── workbuddy.mjs
+                └── claude-code.mjs
 ```
-
-## 安装作为 Skill
-
-- **Antigravity**：将 `ai-annual-report/` 复制到 `~/.gemini/config/skills/ai-annual-report/`
-- **Codex**：将 `ai-annual-report/` 复制到 `~/.codex/skills/ai-annual-report/`
-
-安装后直接对 Agent 说“帮我生成我的 2026 AI 年度报告”即可触发。
 
 ## 命令行直接使用
 
 ```bash
 # 1. 采集本机全平台 2026 年日志
-node ai-annual-report/scripts/collect.mjs --year 2026 --out ./output/report_data.json
+node skills/ai-annual-report/scripts/collect.mjs --year 2026 --out ./output/report_data.json
 
 # （可选）通过本地 project_map.json 合并同一项目的多个会话/平台
-node ai-annual-report/scripts/collect.mjs \
+node skills/ai-annual-report/scripts/collect.mjs \
   --year 2026 \
   --project-map ./examples/project_map.example.json \
   --out ./output/report_data.json
 
 # 2. 渲染 100% 离线单文件交互式 HTML 报告
-node ai-annual-report/scripts/render.mjs \
+node skills/ai-annual-report/scripts/render.mjs \
   --data ./output/report_data.json \
   --out ./output/ai-annual-report-2026.html
 ```

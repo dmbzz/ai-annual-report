@@ -1,0 +1,14 @@
+{
+  "name": "dmbzz-ai-annual-report",
+  "owner": {
+    "name": "dmbzz",
+    "url": "https://github.com/dmbzz"
+  },
+  "plugins": [
+    {
+      "name": "ai-annual-report",
+      "source": "./",
+      "description": "AI 年报 — 跨平台 AI 编程助手年度算力报告 Skill（支持 Antigravity / Codex / WorkBuddy / Claude Code，100% 离线）"
+    }
+  ]
+}

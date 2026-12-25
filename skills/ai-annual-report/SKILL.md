@@ -1,5 +1,6 @@
 ---
 name: ai-annual-report
+version: 1.0.0
 description: >-
   Generate a rich, 100% offline single-file interactive HTML annual/monthly AI
   coding agent usage report with multi-platform support (Antigravity, Codex,

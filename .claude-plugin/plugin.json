@@ -1,0 +1,22 @@
+{
+  "name": "ai-annual-report",
+  "displayName": "AI 年报 (AI Annual Report)",
+  "version": "1.0.0",
+  "description": "100% offline single-file interactive HTML annual/monthly AI coding agent usage report across Antigravity, Codex, WorkBuddy, and Claude Code.",
+  "author": {
+    "name": "dmbzz",
+    "url": "https://github.com/dmbzz"
+  },
+  "homepage": "https://github.com/dmbzz/ai-annual-report",
+  "repository": "https://github.com/dmbzz/ai-annual-report",
+  "license": "MIT",
+  "keywords": [
+    "annual-report",
+    "ai-agent",
+    "codex",
+    "antigravity",
+    "workbuddy",
+    "claude-code",
+    "offline"
+  ]
+}
