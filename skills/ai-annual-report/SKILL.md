@@ -1,6 +1,10 @@
 ---
 name: ai-annual-report
 version: 1.0.0
+display_name: AI 年报
+display_name_en: AI Annual Report
+description_zh: 生成 100% 本地离线单文件交互式 AI 年度/月度算力报告（支持 Antigravity、Codex、WorkBuddy、Claude Code），默认翻页模式、含最耗算力项目深度拆解、无套话俏皮比喻、完整长卷图表，以及仅在分享弹窗开启的隐私脱敏长图 PNG 导出。
+description_en: Generate a 100% offline single-file interactive HTML annual/monthly AI coding agent usage report across Antigravity, Codex, WorkBuddy, and Claude Code, with story paging mode, Top Project Deep-Dive, full-scroll charts, and privacy-redacted PNG export in the share modal.
 description: >-
   生成 100% 本地离线单文件交互式 AI 年度/月度算力报告（支持 Antigravity、Codex、WorkBuddy、Claude
   Code），默认翻页模式、含最耗算力项目深度拆解、无套话俏皮比喻、完整长卷图表，以及仅在分享弹窗开启的隐私脱敏长图 PNG 导出。当用户要求生成 AI
