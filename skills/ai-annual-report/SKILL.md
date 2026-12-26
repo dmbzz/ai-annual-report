@@ -1,6 +1,6 @@
 ---
 name: ai-annual-report
-version: 1.0.1
+version: 1.0.2
 display_name: 年度AI使用报告
 display_name_en: AI Annual Report
 description_zh: 生成 100% 本地离线单文件交互式 AI 年度/月度算力报告（支持 Antigravity、Codex、WorkBuddy、Claude Code），默认翻页模式、含最耗算力项目深度拆解、无套话俏皮比喻、完整长卷图表，以及仅在分享弹窗开启的隐私脱敏长图 PNG 导出。
@@ -56,19 +56,21 @@ Inspect `output/report_data.json` and write `output/insights.json` with vivid or
     --out "./output/ai-annual-report-2026.html"
   ```
 
-## Content & Capability Contract (11 Acts)
+## Content & Capability Contract (13 Acts)
 
-0. **Pure Theme Cover (`1 / 11`, ZERO data)**: Title, year badge, short opening line, and **`开启年度回顾 →`** CTA only — no numbers or stats on Page 1.
-1. **Headline Numbers & Platform Split**: Report period, platform split bar (when >1 platform), primary Token KPI, independent tasks & model steps, output scale equivalents, and Prompt Cache hit rate + illustrative savings.
-2. **Consumption Ranking Top 10**: Toggle between independent tasks and domain categories; default to Top 5 with expandable Top 10 cards showing "what it was actually doing".
-3. **Top Project Deep-Dive**: Automatically identifies the #1 highest-consumption project and breaks down **where it consumed the most** — sub-tabs for workstream/module breakdown (or auto main-thread vs subagent / chronological phases), main-thread vs subagent split + top project tools + token composition, and Top 5 peak active days.
-4. **Time Trajectory & Peak Day**: Monthly trend chart, interactive activity heatmap with hover tooltip, and Peak Day spotlight card.
-5. **Burn-Rate Peaks**: Fastest 1-minute & 5-minute consumption windows in **both** Total (incl. cache) and Net (non-cached) metrics.
-6. **24h Circadian Rhythm**: 24-hour distribution chart, weekday strip, golden peak hours, and late-night stat.
-7. **AI Models & Cache Economics**: Model usage donut/breakdown (Top 4 + Other), cache/input/output split, and illustrative API savings estimate.
-8. **Digital Labor & Resilience**: Tool call counts, largest subagent concurrency, and error/retry summary.
-9. **Domain Radar & Migration Timeline**: Top 6 domain radar + chronological monthly theme timeline.
-10. **Persona Summary Card & Social Share Magnet**: Annual persona card + enticing Xiaohongshu / Moments share section on the long-scroll view.
+0. **Pure Theme Cover (`1 / 13`, ZERO data)**: Title, year badge, short opening line, and **`开启年度回顾 →`** CTA only — no numbers or stats on Page 1.
+1. **Headline Throughput & Platform Split**: Report period, primary Token throughput KPI (`B / 亿`), independent tasks & model steps, platform split bar, and output scale equivalents.
+2. **Total Spend (RMB `¥`) & Live Rate Calculator**: Total standard-API spend in RMB (`¥`), no-cache original cost, cache savings, coffee/subscription equivalents, and an inline live RMB rate editor sub-tab backed by the built-in 15+ provider official pricing catalog (`scripts/model-pricing.mjs`: OpenAI, Anthropic, Google, DeepSeek, Qwen, MiniMax, Doubao, Kimi, Zhipu GLM, Tencent Hunyuan, Baidu ERNIE, Xiaomi MiMo, StepFun, xAI Grok, Mistral, Meta Llama, local/free).
+3. **Per-Model Cost Share (`¥`)**: Interactive cost donut (Top 5 costliest models + Other) synced with legend showing each model's exact RMB spend, spend share %, and official default `input / cache / output` rates, plus a dynamic contrast callout when the costliest model differs from the highest-volume model.
+4. **Per-Model Token Usage Share & Contrast**: Separate interactive Token donut (Top 5 highest-volume models + Other) synced with legend showing each model's Token volume, share %, and actual RMB spent, plus a contrast tip and the Prompt Cache Economics card.
+5. **Top 5 Costliest / Throughput Projects & Cost Details**: Default sorted by RMB spend (`按花费 / 按吞吐 / 按领域`), showing each project's internal cost breakdown preview inline (`最花钱板块` or `最花钱模型`) and full expandable sub-item bars on click.
+6. **Top Project Deep-Dive**: Automatically identifies the #1 highest-consumption project and breaks down where it spent the most (`¥` + Tokens), main-thread vs subagent split + top tools, and Top 5 peak active days.
+7. **Time Trajectory & Peak Day**: Monthly trend chart, interactive activity heatmap with hover tooltip, and Peak Day spotlight card.
+8. **Burn-Rate Peaks**: Fastest 1-minute & 5-minute consumption windows in **both** Total (incl. cache) and Net (non-cached) metrics.
+9. **24h Circadian Rhythm**: 24-hour distribution chart, weekday strip, golden peak hours, and late-night stat.
+10. **Digital Labor & Resilience**: Tool call counts, largest subagent concurrency, and error/retry summary.
+11. **Domain Radar & Migration Timeline**: Top 6 domain radar + chronological monthly theme timeline.
+12. **Persona Summary Card & Social Share Magnet**: Annual persona card + enticing Xiaohongshu / Moments share section on the long-scroll view.
 
 ## Aesthetic & Anti-Clutter Principles (Restrained Editorial)
 

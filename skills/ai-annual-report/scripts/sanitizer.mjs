@@ -3,6 +3,9 @@
 
 import path from 'node:path';
 import os from 'node:os';
+import { formatModelName, getModelPricing, MODEL_PRICING_CATALOG } from './model-pricing.mjs';
+
+export { formatModelName, getModelPricing, MODEL_PRICING_CATALOG };
 
 const SENSITIVE_RULES = [
   { re: /梯子|翻墙|科学上网|代理|proxy|vpn|节点|v2ray|clash|mihomo|sing-?box|trojan|shadowsocks/i,
@@ -178,66 +181,13 @@ export function normalizeTool(rawName) {
   return { key: 'other', label: '其他规划与控制', icon: '⚡' };
 }
 
-export function formatModelName(rawModel, platform = '') {
-  const m = String(rawModel || 'unknown').trim();
-  const lower = m.toLowerCase();
-  if (lower === 'unknown' || !lower) return { displayName: '默认模型 (未标记)', family: 'Other', tier: 'medium' };
-  if (lower.includes('gemini-4-neon-xhigh')) return { displayName: 'Gemini Neon XHigh', family: 'Gemini Neon', tier: 'high' };
-  if (lower.includes('gemini-4-neon-high')) return { displayName: 'Gemini Neon High', family: 'Gemini Neon', tier: 'high' };
-  if (lower.includes('gemini-4-neon-medium')) return { displayName: 'Gemini Neon Medium', family: 'Gemini Neon', tier: 'medium' };
-  if (lower.includes('gemini-4-hydrogen-tiered-xhigh')) return { displayName: 'Gemini Hydrogen XHigh', family: 'Gemini Hydrogen', tier: 'high' };
-  if (lower.includes('gemini-4-hydrogen-tiered-high')) return { displayName: 'Gemini Hydrogen High', family: 'Gemini Hydrogen', tier: 'high' };
-  if (lower.includes('gemini-4-hydrogen-xhigh')) return { displayName: 'Gemini Hydrogen XHigh', family: 'Gemini Hydrogen', tier: 'high' };
-  if (lower.includes('gemini-4-hydrogen-medium')) return { displayName: 'Gemini Hydrogen Medium', family: 'Gemini Hydrogen', tier: 'medium' };
-  if (lower.includes('gemini-helium-high')) return { displayName: 'Gemini Helium High', family: 'Gemini Helium', tier: 'high' };
-  if (lower.includes('gemini-helium-medium')) return { displayName: 'Gemini Helium Medium', family: 'Gemini Helium', tier: 'medium' };
-  if (lower.includes('gemini-4-carbon-high')) return { displayName: 'Gemini Carbon High', family: 'Gemini Carbon', tier: 'high' };
-  if (lower.includes('gemini-4-argon-high')) return { displayName: 'Gemini Argon High', family: 'Gemini Argon', tier: 'high' };
-  if (lower.includes('gemini-pro-orchestrator')) return { displayName: 'Gemini Orchestrator', family: 'Gemini Orchestrator', tier: 'high' };
-  if (lower.includes('claude-opus')) return { displayName: 'Claude Opus', family: 'Claude Opus', tier: 'high' };
-  if (lower.includes('claude-sonnet')) return { displayName: 'Claude Sonnet', family: 'Claude Sonnet', tier: 'medium' };
-  if (lower.includes('claude-haiku')) return { displayName: 'Claude Haiku', family: 'Claude Haiku', tier: 'flash' };
-  if (lower.includes('gpt-6.1-sol')) return { displayName: 'GPT-6.1 Sol', family: 'GPT-6.1', tier: 'high' };
-  if (lower.includes('gpt-6.1-terra')) return { displayName: 'GPT-6.1 Terra', family: 'GPT-6.1', tier: 'medium' };
-  if (lower.includes('gpt-6-sol')) return { displayName: 'GPT-6 Sol', family: 'GPT-6', tier: 'high' };
-  if (lower.includes('gpt-6-astra')) return { displayName: 'GPT-6 Astra', family: 'GPT-6', tier: 'high' };
-  if (lower.includes('gpt-6-luna')) return { displayName: 'GPT-6 Luna', family: 'GPT-6', tier: 'flash' };
-  if (lower.includes('gpt-5.6-luna')) return { displayName: 'GPT-5.6 Luna', family: 'GPT-5.6', tier: 'flash' };
-  if (lower.includes('gpt-5.6-terra')) return { displayName: 'GPT-5.6 Terra', family: 'GPT-5.6', tier: 'medium' };
-  if (lower.includes('codex-auto-review')) return { displayName: 'Codex Auto Review', family: 'Codex Review', tier: 'medium' };
-  if (lower.startsWith('custom-local:')) {
-    const suffix = m.slice('custom-local:'.length).replace(/[-_]+/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
-    return { displayName: `Local ${suffix}`, family: 'Local LLM', tier: 'local' };
-  }
-  if (lower === 'deepseek-v4.1-flash') return { displayName: 'DeepSeek V4.1 Flash', family: 'DeepSeek', tier: 'flash' };
-  if (lower === 'deepseek-v4-flash') return { displayName: 'DeepSeek V4 Flash', family: 'DeepSeek', tier: 'flash' };
-  if (lower === 'deepseek-v4-pro') return { displayName: 'DeepSeek V4 Pro', family: 'DeepSeek', tier: 'high' };
-  if (lower === 'glm-5.3-flash') return { displayName: 'GLM 5.3 Flash', family: 'GLM', tier: 'flash' };
-  if (lower === 'glm-5.3') return { displayName: 'GLM 5.3', family: 'GLM', tier: 'medium' };
-  if (lower === 'hy4free') return { displayName: 'Hunyuan 4 Free', family: 'Hunyuan', tier: 'free' };
-  if (lower === 'hy4flash-free') return { displayName: 'Hunyuan 4 Flash Free', family: 'Hunyuan', tier: 'free' };
-  if (lower === 'hy4-preview-dev' || lower === 'hy4-preview') return { displayName: 'Hunyuan 4 Preview', family: 'Hunyuan', tier: 'medium' };
-  if (lower === 'hy3') return { displayName: 'Hunyuan 3', family: 'Hunyuan', tier: 'medium' };
-  if (lower === 'minimax-m3.1-flash') return { displayName: 'MiniMax M3.1 Flash', family: 'MiniMax', tier: 'flash' };
-  const pretty = m.replace(/[-_]+/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
-  const tier = /high|opus|sol|pro|astra/i.test(lower) ? 'high' : /flash|haiku|mini|lite|luna/i.test(lower) ? 'flash' : 'medium';
-  return { displayName: pretty, family: pretty.split(' ').slice(0, 2).join(' ') || platform || 'Model', tier };
-}
-
-// Transparent reference API pricing (USD per 1M tokens) for illustrative virtual-bill estimates.
 export function estimatePricing(model, inp, cr, out, platform = '') {
-  const { tier } = formatModelName(model, platform);
-  if (tier === 'local' || tier === 'free') {
+  const p = getModelPricing(model, platform);
+  if (p.isFreeOrLocal) {
     return { actual: 0, noCache: 0, savings: 0 };
   }
-  let rateIn = 0.30, rateCache = 0.03, rateOut = 2.50;
-  if (tier === 'high') {
-    rateIn = 1.25; rateCache = 0.125; rateOut = 10.00;
-  } else if (tier === 'flash') {
-    rateIn = 0.15; rateCache = 0.015; rateOut = 0.60;
-  }
-  const actual = (inp * rateIn + cr * rateCache + out * rateOut) / 1e6;
-  const noCache = ((inp + cr) * rateIn + out * rateOut) / 1e6;
+  const actual = (inp * p.rateIn + cr * p.rateCache + out * p.rateOut) / 1e6;
+  const noCache = ((inp + cr) * p.rateIn + out * p.rateOut) / 1e6;
   return { actual, noCache, savings: Math.max(0, noCache - actual) };
 }
 

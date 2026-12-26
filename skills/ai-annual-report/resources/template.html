@@ -1064,6 +1064,93 @@
     border: 1px solid var(--border);
   }
 
+  /* Act 8: Standard API Cost Bill (RMB) */
+  .cost-spot {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--accent);
+    border-radius: var(--radius);
+    padding: 20px 24px;
+    margin-bottom: 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 18px;
+    flex-wrap: wrap;
+  }
+  .cost-spot-name { font-size: 19px; font-weight: 700; color: var(--text); margin: 4px 0; }
+  .cost-spot-val { font-family: var(--mono); font-size: 34px; font-weight: 800; color: var(--accent); font-variant-numeric: tabular-nums; }
+  .cost-list { display: flex; flex-direction: column; gap: 12px; }
+  .cost-row {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radiusSm);
+    padding: 12px 16px;
+  }
+  .cost-row-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 12px;
+    margin-bottom: 7px;
+  }
+  .cost-row-name { font-size: 14px; font-weight: 600; color: var(--text); }
+  .cost-row-val { font-family: var(--mono); font-size: 13.5px; font-weight: 700; color: var(--text); white-space: nowrap; }
+  .cost-row-val small { color: var(--dim); font-weight: 400; margin-left: 6px; }
+  .cost-row-meta { font-size: 11.5px; color: var(--dim); margin-top: 6px; font-family: var(--mono); }
+  .cost-calc-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 12px;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .cost-inp {
+    width: 66px;
+    padding: 4px 6px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 12px;
+    text-align: right;
+    outline: none;
+  }
+  .cost-inp:focus { border-color: var(--accent); }
+  .cost-calc-wrap { overflow-x: auto; }
+  .cost-calc-tbl { width: 100%; border-collapse: collapse; font-size: 12px; min-width: 560px; }
+  .cost-calc-tbl th, .cost-calc-tbl td { padding: 8px 6px; border-bottom: 1px solid var(--border); text-align: right; white-space: nowrap; }
+  .cost-calc-tbl th { color: var(--dim); font-weight: 600; font-size: 11px; }
+  .cost-calc-tbl th:first-child, .cost-calc-tbl td:first-child { text-align: left; }
+
+  .rank-sub-preview {
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 8px;
+    line-height: 1.5;
+  }
+  .rank-sub-preview strong { color: var(--text); font-weight: 500; }
+  .rank-sub-bars {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 10px 0 8px;
+  }
+  .rank-sub-bar {
+    display: grid;
+    grid-template-columns: 160px 1fr 112px;
+    gap: 10px;
+    align-items: center;
+    font-size: 12px;
+  }
+  .rank-sub-label { color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .rank-sub-val { font-family: var(--mono); color: var(--muted); text-align: right; white-space: nowrap; }
+  .ml-sub { display: block; font-size: 11px; color: var(--dim); font-family: var(--mono); }
+
   .panel-hidden { display: none; }
 
   @media (max-width: 720px) {
@@ -1107,7 +1194,7 @@
   <div class="story-progress" id="storyProgress"></div>
   <div class="story-nav">
     <button class="story-btn" id="storyPrev" aria-label="上一页">‹</button>
-    <span class="story-count" id="storyCount">1 / 11</span>
+    <span class="story-count" id="storyCount">1 / 13</span>
     <button class="story-btn" id="storyNext" aria-label="下一页">›</button>
   </div>
 </div>
@@ -1171,12 +1258,15 @@ window.__REPORT_DATA__ = /*__REPORT_DATA_PLACEHOLDER__*/null;
     metric: 'tot',
     mode: 'story',
     storyIdx: 0,
-    rankTab: 'tasks',
+    rankTab: 'cost',
     rankExpanded: false,
     deepTab: 'parts',
     timeTab: 'monthly',
     burnMetric: null, // null follows global metric, or 'tot' | 'net'
     clockTab: 'clock',
+    costTab: 'overview',
+    costFx: 7.20,
+    costOverrides: {},
     evoTab: 'radar',
   };
 
@@ -1192,7 +1282,7 @@ window.__REPORT_DATA__ = /*__REPORT_DATA_PLACEHOLDER__*/null;
     accent2: '#bb9558',
     charts: ['#d77f70', '#bb9558', '#7c9ea8', '#8f9d87', '#647278'],
   };
-  const TOTAL_ACTS = 11;
+  const TOTAL_ACTS = 13;
 
   const getView = () => DATA.views[STATE.viewId] || DATA.views.all;
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -1328,18 +1418,51 @@ window.__REPORT_DATA__ = /*__REPORT_DATA_PLACEHOLDER__*/null;
 
   function groupTopModels(models, isNet) {
     const sorted = [...(models || [])].sort((a, b) => (isNet ? b.net - a.net : b.tot - a.tot));
-    const top = sorted.slice(0, 4);
-    const rest = sorted.slice(4);
+    const top = sorted.slice(0, 5);
+    const rest = sorted.slice(5);
     if (rest.length > 0) {
       top.push({
         displayName: `其他 (${rest.length} 个模型)`,
         tot: rest.reduce((s, m) => s + (m.tot || 0), 0),
         net: rest.reduce((s, m) => s + (m.net || 0), 0),
+        actualCny: rest.reduce((s, m) => s + (m.actualCny || 0), 0),
         steps: rest.reduce((s, m) => s + (m.steps || 0), 0),
         isOther: true,
       });
     }
     return top;
+  }
+
+  function groupTopModelsByCost(calcModels) {
+    const sorted = [...(calcModels || [])].sort((a, b) => b.actualCny - a.actualCny);
+    const top = sorted.slice(0, 5);
+    const rest = sorted.slice(5);
+    if (rest.length > 0) {
+      top.push({
+        displayName: `其他 (${rest.length} 个模型)`,
+        platform: '',
+        actualCny: rest.reduce((s, m) => s + (m.actualCny || 0), 0),
+        tot: rest.reduce((s, m) => s + (m.tot || 0), 0),
+        isOther: true,
+      });
+    }
+    return top;
+  }
+
+  function buildCostDonutSvg(models) {
+    const total = Math.max(0.01, models.reduce((s, m) => s + (m.actualCny || 0), 0));
+    const cx = 110, cy = 110, r = 78, sw = 24, C = 2 * Math.PI * r;
+    let offset = 0;
+    const segs = models.map((m, i) => {
+      const dash = ((m.actualCny || 0) / total) * C;
+      const el = `<circle class="donut-seg" data-midx="${i}" cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${PALETTE.charts[i % PALETTE.charts.length]}" stroke-width="${sw}" stroke-dasharray="${dash.toFixed(2)} ${C.toFixed(2)}" stroke-dashoffset="${(-offset).toFixed(2)}" transform="rotate(-90 ${cx} ${cy})" style="transition:stroke-width 0.16s,opacity 0.16s;cursor:pointer"/>`;
+      offset += dash;
+      return el;
+    }).join('');
+    return `<svg viewBox="0 0 220 220" style="width:220px;max-width:100%;height:auto;margin:0 auto;display:block;">${segs}
+      <text x="${cx}" y="${cy - 5}" text-anchor="middle" font-size="11" fill="#7c8a8f">标准 API 总计</text>
+      <text x="${cx}" y="${cy + 16}" text-anchor="middle" font-size="18" font-weight="800" fill="${PALETTE.text}" font-family="ui-monospace,monospace">¥${Math.round(total).toLocaleString('en-US')}</text>
+    </svg>`;
   }
 
   function buildDonutSvg(models, isNet) {
@@ -1385,6 +1508,31 @@ window.__REPORT_DATA__ = /*__REPORT_DATA_PLACEHOLDER__*/null;
       return `<circle cx="${(cx + Math.cos(a) * r).toFixed(1)}" cy="${(cy + Math.sin(a) * r).toFixed(1)}" r="4.5" fill="${PALETTE.accent}" stroke="${PALETTE.bg}" stroke-width="2"/>`;
     }).join('');
     return `<svg viewBox="0 0 ${W} ${H}" style="width:min(420px,100%);height:auto;">${rings}${axes}<polygon points="${pts}" fill="rgba(215,127,112,0.22)" stroke="${PALETTE.accent}" stroke-width="2"/>${dots}</svg>`;
+  }
+
+  function computeLiveCostSummary(v) {
+    const crData = v.costReport || {};
+    const fx = STATE.costFx || crData.fxRate || 7.2;
+    const calcModelsAll = (v.models || []).map((m) => {
+      const key = `${m.platform}|${m.rawModel}`;
+      const ov = STATE.costOverrides[key];
+      const baseIn = +(((m.rateIn ?? 0) * fx).toFixed(3));
+      const baseCr = +(((m.rateCache ?? 0) * fx).toFixed(3));
+      const baseOut = +(((m.rateOut ?? 0) * fx).toFixed(3));
+      const rIn = ov?.in !== undefined ? Number(ov.in) : baseIn;
+      const rCr = ov?.cr !== undefined ? Number(ov.cr) : baseCr;
+      const rOut = ov?.out !== undefined ? Number(ov.out) : baseOut;
+      const actualCny = ((Number(m.inp) || 0) * rIn + (Number(m.cr) || 0) * rCr + (Number(m.out) || 0) * rOut) / 1e6;
+      const noCacheCny = (((Number(m.inp) || 0) + (Number(m.cr) || 0)) * rIn + (Number(m.out) || 0) * rOut) / 1e6;
+      return { ...m, key, rIn, rCr, rOut, actualCny, noCacheCny, saveCny: Math.max(0, noCacheCny - actualCny) };
+    });
+    const liveTotalActualCny = calcModelsAll.reduce((s, m) => s + m.actualCny, 0);
+    const liveTotalNoCacheCny = calcModelsAll.reduce((s, m) => s + m.noCacheCny, 0);
+    const liveTotalSaveCny = Math.max(0, liveTotalNoCacheCny - liveTotalActualCny);
+    const liveSavePct = liveTotalNoCacheCny > 0 ? (liveTotalSaveCny / liveTotalNoCacheCny * 100).toFixed(1) : '0.0';
+    const costCoffee = Math.max(1, Math.round(liveTotalSaveCny / 18));
+    const subMonths = (liveTotalActualCny / (200 * fx)).toFixed(1);
+    return { fx, calcModelsAll, liveTotalActualCny, liveTotalNoCacheCny, liveTotalSaveCny, liveSavePct, costCoffee, subMonths };
   }
 
   function renderAll() {
@@ -1453,7 +1601,7 @@ window.__REPORT_DATA__ = /*__REPORT_DATA_PLACEHOLDER__*/null;
             </div>
             <div>
               <div class="summary-k">缓存省下</div>
-              <div class="summary-v">$${Math.round(v.overview.cacheSavingsUsd).toLocaleString('en-US')}</div>
+              <div class="summary-v">¥${Math.round(v.overview.cacheSavingsUsd * 7.2).toLocaleString('en-US')}</div>
               <div class="summary-note">命中率 ${v.overview.cacheHitRatePct}%</div>
             </div>
           </div>
@@ -1462,16 +1610,208 @@ window.__REPORT_DATA__ = /*__REPORT_DATA_PLACEHOLDER__*/null;
         <div class="tip-line">这一年和 AI 一起吞吐的字数，相当于翻了 <strong>${fmtNum(readBooks)} 本《三体》全集</strong>；光 AI 写出的内容就有 <strong>${v.overview.threeBodyBooksApprox} 本《三体》</strong>。</div>
       </section>`;
 
-    // Act 2: Top 5 default (+ Expand to Top 10) / By Category
+    // Shared live RMB cost calculation across all models (default FX = 7.20)
+    const { fx, calcModelsAll, liveTotalActualCny, liveTotalNoCacheCny, liveTotalSaveCny, liveSavePct, costCoffee, subMonths } = computeLiveCostSummary(v);
+
+    // Act 2 (data-act="2", 02 · TOTAL COST): Overall Spend Hero in RMB + Live Calculator sub-tab
+    const calcTop6 = [...calcModelsAll].sort((a, b) => b.actualCny - a.actualCny).slice(0, 6);
+    const calcRowsHtml = calcTop6.map((m) => `<tr data-ckey="${esc(m.key)}">
+      <td>${esc(m.displayName)}</td>
+      <td><input class="cost-inp" type="number" step="0.1" min="0" data-cfield="in" value="${m.rIn.toFixed(2)}"></td>
+      <td><input class="cost-inp" type="number" step="0.01" min="0" data-cfield="cr" value="${m.rCr.toFixed(3)}"></td>
+      <td><input class="cost-inp" type="number" step="0.1" min="0" data-cfield="out" value="${m.rOut.toFixed(2)}"></td>
+      <td style="font-family:var(--mono);color:var(--accent);font-weight:700;">¥${Math.round(m.actualCny).toLocaleString('en-US')}</td>
+    </tr>`).join('');
+
+    const actCostHero = `
+      <section class="act" data-act="2">
+        <div class="sec-kicker">02 · TOTAL COST</div>
+        <div class="sec-head">
+          <div>
+            <h2 class="sec-title">按官方标准价，今年一共花了多少钱</h2>
+            <p class="sec-sub">覆盖全部 ${v.meta.modelCount} 个模型的默认输入 / 缓存 / 输出单价（人民币 ¥，汇率 1 USD = ${fx.toFixed(2)} CNY）。</p>
+          </div>
+          <div class="sub-tabs">
+            <button class="sub-tab ${STATE.costTab === 'overview' ? 'active' : ''}" data-costtab="overview">总体花费</button>
+            <button class="sub-tab ${STATE.costTab === 'calc' ? 'active' : ''}" data-costtab="calc">单价实时算</button>
+          </div>
+        </div>
+        <div class="${STATE.costTab === 'overview' ? '' : 'panel-hidden'}">
+          <div class="hero-card">
+            <div class="hero-label">标准 API 实付总计（含上下文缓存）</div>
+            <div class="hero-number">¥${Math.round(liveTotalActualCny).toLocaleString('en-US')}</div>
+            <div class="hero-subline">如果不走缓存，按无缓存原价要花 <b>¥${Math.round(liveTotalNoCacheCny).toLocaleString('en-US')}</b></div>
+            <div class="summary-strip">
+              <div>
+                <div class="summary-k">Prompt 缓存省下</div>
+                <div class="summary-v" style="color:var(--accent2)">¥${Math.round(liveTotalSaveCny).toLocaleString('en-US')}</div>
+                <div class="summary-note">节省比例 ${liveSavePct}%</div>
+              </div>
+              <div>
+                <div class="summary-k">折合冰美式</div>
+                <div class="summary-v">${fmtNum(costCoffee)} 杯</div>
+                <div class="summary-note">按每杯 ¥18 估算</div>
+              </div>
+              <div>
+                <div class="summary-k">折合高阶订阅</div>
+                <div class="summary-v">${subMonths} 个月</div>
+                <div class="summary-note">按 ¥${Math.round(200 * fx).toLocaleString('en-US')}/月折算</div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="card ${STATE.costTab === 'calc' ? '' : 'panel-hidden'}">
+          <div class="cost-calc-bar">
+            <span>汇率 1 USD = <input class="cost-inp" style="width:54px;" type="number" step="0.01" min="0.1" id="costFxInp" value="${fx.toFixed(2)}"> CNY（修改单价即刻全局重算）</span>
+            <button class="sub-tab" id="resetCostRatesBtn">恢复官方默认价</button>
+          </div>
+          <div class="cost-calc-wrap">
+            <table class="cost-calc-tbl">
+              <thead>
+                <tr><th>主力模型 Top 6</th><th>输入 ¥/1M</th><th>缓存 ¥/1M</th><th>输出 ¥/1M</th><th>实付 ¥</th></tr>
+              </thead>
+              <tbody>${calcRowsHtml}</tbody>
+            </table>
+          </div>
+        </div>
+      </section>`;
+
+    // Act 3 (data-act="3", 03 · COST BY MODEL): Each model's cost share % and exact RMB ¥
+    const costGrouped = groupTopModelsByCost(calcModelsAll);
+    const tokGrouped = groupTopModels(calcModelsAll, isNet);
+    const costDonutTotal = Math.max(0.01, costGrouped.reduce((s, m) => s + (m.actualCny || 0), 0));
+    const tokDonutTotal = Math.max(1, tokGrouped.reduce((s, m) => s + (isNet ? m.net : m.tot), 0));
+    const totalAllTok = Math.max(1, calcModelsAll.reduce((s, m) => s + (isNet ? m.net : m.tot), 0));
+    const topCostModel = costGrouped[0];
+    const topTokModel = tokGrouped[0];
+    const isSameTopModel = topCostModel && topTokModel && topCostModel.key && topTokModel.key && topCostModel.key === topTokModel.key;
+
+    let costContrastTip = '';
+    if (topCostModel && topTokModel) {
+      const topCostShare = ((topCostModel.actualCny || 0) / costDonutTotal * 100).toFixed(1);
+      const topCostTokShare = (((isNet ? topCostModel.net : topCostModel.tot) || 0) / totalAllTok * 100).toFixed(1);
+      costContrastTip = isSameTopModel
+        ? `今年 <strong>${esc(topCostModel.displayName)}</strong> 既是花钱最多也是用量最大的模型，独自占了 <strong>${topCostShare}%</strong> 的账单与 <strong>${topCostTokShare}%</strong> 的 Token。`
+        : `今年最烧钱的是 <strong>${esc(topCostModel.displayName)}</strong>（占总花费 <strong>${topCostShare}%</strong>，但只用了 <strong>${topCostTokShare}%</strong> 的 Token）；下一页看看究竟是谁扛下了最大流量。`;
+    }
+
+    const mlCostHtml = costGrouped.map((m, i) => {
+      const val = m.actualCny || 0;
+      const pct = ((val / costDonutTotal) * 100).toFixed(1);
+      const rateNote = m.isOther ? '' : ` · 默认 ¥${m.rIn.toFixed(2)} / ¥${m.rCr.toFixed(3)} / ¥${m.rOut.toFixed(2)}`;
+      return `<div class="ml-row" data-midx="${i}">
+        <i class="dot" style="background:${PALETTE.charts[i % PALETTE.charts.length]}"></i>
+        <div>
+          <span class="ml-name">${esc(m.displayName)}${m.platform ? ` <span class="tag">${esc(platformLabel(m.platform))}</span>` : ''}</span>
+          ${rateNote ? `<span class="ml-sub">${fmtTok(m.tot)} Token${rateNote}</span>` : ''}
+        </div>
+        <span class="ml-val" style="color:var(--text);font-weight:700;">¥${Math.round(val).toLocaleString('en-US')}<span class="ml-sub" style="text-align:right">${pct}%</span></span>
+      </div>`;
+    }).join('');
+
+    const actModelsCost = `
+      <section class="act" data-act="3">
+        <div class="sec-kicker">03 · COST BY MODEL</div>
+        <div class="sec-head">
+          <div>
+            <h2 class="sec-title">哪个模型最烧钱，<span class="accent">各自花了多少</span></h2>
+            <p class="sec-sub">按人民币实付金额（含缓存）排序，展示 Top 5 烧钱主力及其他归并项。</p>
+          </div>
+        </div>
+        <div class="card">
+          <div class="model-layout">
+            <div id="costDonutWrap">${buildCostDonutSvg(costGrouped)}</div>
+            <div class="model-legend" id="costModelLegend">${mlCostHtml}</div>
+          </div>
+          ${costContrastTip ? `<div class="tip-line">${costContrastTip}</div>` : ''}
+        </div>
+      </section>`;
+
+    // Act 4 (data-act="4", 04 · USAGE BY MODEL): Token volume share + cost contrast + cache card
+    let tokContrastTip = '';
+    if (topCostModel && topTokModel) {
+      const topTokVal = (isNet ? topTokModel.net : topTokModel.tot) || 0;
+      const topTokShare = (topTokVal / tokDonutTotal * 100).toFixed(1);
+      const topTokCost = topTokModel.actualCny || 0;
+      const topTokCostShare = (topTokCost / costDonutTotal * 100).toFixed(1);
+      tokContrastTip = isSameTopModel
+        ? `<strong>${esc(topTokModel.displayName)}</strong> 同时霸榜用量和花费，扛起了 <strong>${topTokShare}%</strong> 的${isNet ? '净消耗' : '总吞吐'}（实付 <strong>¥${Math.round(topTokCost).toLocaleString('en-US')}</strong>）。`
+        : `<strong>${esc(topTokModel.displayName)}</strong> 扛下了 <strong>${topTokShare}%</strong> 的${isNet ? '净消耗' : '总吞吐'}，但只花了 <strong>¥${Math.round(topTokCost).toLocaleString('en-US')}</strong>（占总花费 <strong>${topTokCostShare}%</strong>）——单价与缓存策略拉开巨大账单差距。`;
+    }
+
+    const mlTokHtml = tokGrouped.map((m, i) => {
+      const val = (isNet ? m.net : m.tot) || 0;
+      const pct = ((val / tokDonutTotal) * 100).toFixed(1);
+      const costVal = m.actualCny || 0;
+      const costPct = (costVal / costDonutTotal * 100).toFixed(1);
+      return `<div class="ml-row" data-midx="${i}">
+        <i class="dot" style="background:${PALETTE.charts[i % PALETTE.charts.length]}"></i>
+        <div>
+          <span class="ml-name">${esc(m.displayName)}${m.platform ? ` <span class="tag">${esc(platformLabel(m.platform))}</span>` : ''}</span>
+          <span class="ml-sub">实付 ¥${Math.round(costVal).toLocaleString('en-US')} · 占总花费 ${costPct}%</span>
+        </div>
+        <span class="ml-val" style="color:var(--text);font-weight:700;">${fmtTok(val)}<span class="ml-sub" style="text-align:right">${pct}%</span></span>
+      </div>`;
+    }).join('');
+
+    const actModelsTok = `
+      <section class="act" data-act="4">
+        <div class="sec-kicker">04 · USAGE BY MODEL</div>
+        <div class="sec-head">
+          <div>
+            <h2 class="sec-title">哪个模型用得最多，<span class="accent">Token 占比分布</span></h2>
+            <p class="sec-sub">按${esc(metricLabel)}排序，展示 Top 5 用量主力及其他归并项——用量大不等于花钱多。</p>
+          </div>
+        </div>
+        <div class="card">
+          <div class="model-layout">
+            <div id="tokDonutWrap">${buildDonutSvg(tokGrouped, isNet)}</div>
+            <div class="model-legend" id="tokModelLegend">${mlTokHtml}</div>
+          </div>
+          ${tokContrastTip ? `<div class="tip-line">${tokContrastTip}</div>` : ''}
+        </div>
+        <div class="cache-card">
+          <div>
+            <div class="stat-k">Prompt 缓存命中率</div>
+            <div class="cache-pct">${v.overview.cacheHitRatePct}%</div>
+          </div>
+          <div style="text-align:right">
+            <div class="stat-k">缓存直接帮你省下</div>
+            <div class="stat-v" style="font-size:22px;">约 ¥${Math.round(liveTotalSaveCny).toLocaleString('en-US')}</div>
+            <div class="stat-note">差不多省下了 <strong>${fmtNum(costCoffee)} 杯冰美式</strong></div>
+          </div>
+        </div>
+      </section>`;
+
+    // Act 5 (data-act="5", 05 · TOP 5 & COST DETAILS): Cost Top 5 / Throughput Top 5 / By Domain + per-project costBreakdown
+    const costRankList = [...(v.topTasks || [])].sort((a, b) => (b.costActualCny || 0) - (a.costActualCny || 0)).slice(0, 10);
     const tasksList = [...(v.topTasks || [])].sort((a, b) => (isNet ? b.net - a.net : b.tot - a.tot)).slice(0, 10);
     const catsList = [...(v.categories || [])].sort((a, b) => (isNet ? b.net - a.net : b.tot - a.tot));
+    const maxCostTask = Math.max(1, ...costRankList.map((t) => t.costActualCny || 0));
     const maxTaskVal = Math.max(1, ...tasksList.map((t) => (isNet ? t.net : t.tot)));
     const maxCatVal = Math.max(1, ...catsList.map((c) => (isNet ? c.net : c.tot)));
-    const tasksRows = tasksList.map((t, i) => {
-      const val = isNet ? t.net : t.tot;
-      const pct = Math.max(3, (val / maxTaskVal) * 100);
+
+    const buildTaskCard = (t, i, byCost) => {
+      const val = byCost ? (t.costActualCny || 0) : (isNet ? t.net : t.tot);
+      const maxV = byCost ? maxCostTask : maxTaskVal;
+      const pct = Math.max(3, (val / maxV) * 100);
       const hidden = !STATE.rankExpanded && i >= 5 ? 'hidden-row' : '';
-      return `<div class="rank-item ${i === 0 ? 'top-one' : ''} ${hidden}" data-rank-idx="${i}">
+      const bd = t.costBreakdown || [];
+      const previewParts = bd.slice(0, 2).map((b) => `<strong>${esc(b.label)}</strong> ¥${fmtNum(b.costCny)}`).join(' · ');
+      const kindLabel = bd[0]?.kind === 'workstream' ? '最花钱板块' : '最花钱模型';
+      const bdMax = Math.max(1, ...bd.map((b) => b.costCny || 0));
+      const bdBars = bd.map((b, bi) => {
+        const bw = Math.max(4, ((b.costCny || 0) / bdMax) * 100);
+        return `<div class="rank-sub-bar">
+          <span class="rank-sub-label" title="${esc(b.label)}">${esc(b.label)}</span>
+          <div class="bar-bg"><div class="bar-fill" style="background:${bi === 0 ? PALETTE.charts[0] : PALETTE.charts[2]}" data-w="${bw.toFixed(1)}%"></div></div>
+          <span class="rank-sub-val">¥${fmtNum(b.costCny)} · ${b.sharePct}%</span>
+        </div>`;
+      }).join('');
+      const rightVal = byCost
+        ? `¥${fmtNum(t.costActualCny)}<small>${t.shareCostPct}% · ${fmtTok(t.tot)}</small>`
+        : `${fmtTok(val)}<small>¥${fmtNum(t.costActualCny)} · ${t.steps} 步</small>`;
+      return `<div class="rank-item ${i === 0 ? 'top-one' : ''} ${hidden}" data-rank-idx="${byCost ? 'c' : 't'}${i}">
         <div class="rank-top">
           <div class="rank-num">${i + 1}</div>
           <div>
@@ -1481,19 +1821,25 @@ window.__REPORT_DATA__ = /*__REPORT_DATA_PLACEHOLDER__*/null;
               ${t.subagents > 0 ? `<span class="tag">${t.subagents} 子Agent</span>` : ''}
             </div>
             <div class="bar-bg"><div class="bar-fill" data-w="${pct.toFixed(1)}%"></div></div>
+            ${previewParts ? `<div class="rank-sub-preview">${kindLabel}：${previewParts}${t.peakCostDay ? ` · 最贵一天 ${esc(t.peakCostDay.ymd)} (¥${fmtNum(t.peakCostDay.costCny)})` : ''}</div>` : ''}
           </div>
-          <div class="rank-val">${fmtTok(val)}<small>${t.steps} 步</small></div>
+          <div class="rank-val">${rightVal}</div>
         </div>
         <div class="rank-detail">
-          <div>${esc(t.rawSummary || '持续推进中的核心任务。')}</div>
+          <div style="margin-bottom:8px;">${esc(t.rawSummary || '持续推进中的核心任务。')}</div>
+          ${bdBars ? `<div class="stat-k" style="margin-top:8px;">项目内部花费拆解（${kindLabel}）</div><div class="rank-sub-bars">${bdBars}</div>` : ''}
           <div class="rank-detail-meta">
             <span>区间 ${esc(t.startDate)} ~ ${esc(t.endDate)}</span>
+            <span>无缓存原价 ¥${fmtNum(t.costNoCacheCny)}</span>
             <span>输出 ${fmtTok(t.out)}</span>
             <span>净消耗 ${fmtTok(t.net)}</span>
           </div>
         </div>
       </div>`;
-    }).join('');
+    };
+
+    const costRowsHtml = costRankList.map((t, i) => buildTaskCard(t, i, true)).join('');
+    const tasksRows = tasksList.map((t, i) => buildTaskCard(t, i, false)).join('');
     const catsRows = catsList.map((c, i) => {
       const val = isNet ? c.net : c.tot;
       const pct = Math.max(3, (val / maxCatVal) * 100);
@@ -1513,21 +1859,26 @@ window.__REPORT_DATA__ = /*__REPORT_DATA_PLACEHOLDER__*/null;
     }).join('');
 
     const act2 = `
-      <section class="act" data-act="2">
-        <div class="sec-kicker">02 · RANKING</div>
+      <section class="act" data-act="5">
+        <div class="sec-kicker">05 · TOP 5 & COST DETAILS</div>
         <div class="sec-head">
           <div>
-            <h2 class="sec-title">消耗最多的 <span class="accent">${STATE.rankTab === 'tasks' ? (STATE.rankExpanded ? 'Top 10' : 'Top 5') : '领域'}</span></h2>
-            <p class="sec-sub">点击任意项目卡片，展开查看它究竟在做什么。</p>
+            <h2 class="sec-title">${STATE.rankTab === 'cost' ? '花费最多的' : STATE.rankTab === 'tasks' ? '消耗最多的' : '各领域'} <span class="accent">${STATE.rankTab === 'cats' ? '分布' : (STATE.rankExpanded ? 'Top 10' : 'Top 5')}</span></h2>
+            <p class="sec-sub">每张卡片已列出它里面最花钱的具体构成，点击展开查看完整明细。</p>
           </div>
           <div class="sub-tabs">
-            <button class="sub-tab ${STATE.rankTab === 'tasks' ? 'active' : ''}" data-rtab="tasks">按项目</button>
+            <button class="sub-tab ${STATE.rankTab === 'cost' ? 'active' : ''}" data-rtab="cost">按花费</button>
+            <button class="sub-tab ${STATE.rankTab === 'tasks' ? 'active' : ''}" data-rtab="tasks">按吞吐</button>
             <button class="sub-tab ${STATE.rankTab === 'cats' ? 'active' : ''}" data-rtab="cats">按领域</button>
           </div>
         </div>
+        <div class="${STATE.rankTab === 'cost' ? '' : 'panel-hidden'}">
+          <div class="rank-list">${costRowsHtml}</div>
+          ${costRankList.length > 5 ? `<button class="expand-btn" id="toggleRankBtn">${STATE.rankExpanded ? '收起为 Top 5 ▴' : '展开全部 Top 10 ▾'}</button>` : ''}
+        </div>
         <div class="${STATE.rankTab === 'tasks' ? '' : 'panel-hidden'}">
           <div class="rank-list">${tasksRows}</div>
-          ${tasksList.length > 5 ? `<button class="expand-btn" id="toggleRankBtn">${STATE.rankExpanded ? '收起为 Top 5 ▴' : '展开全部 Top 10 ▾'}</button>` : ''}
+          ${tasksList.length > 5 ? `<button class="expand-btn" id="toggleRankBtn2">${STATE.rankExpanded ? '收起为 Top 5 ▴' : '展开全部 Top 10 ▾'}</button>` : ''}
         </div>
         <div class="rank-list ${STATE.rankTab === 'cats' ? '' : 'panel-hidden'}">${catsRows}</div>
       </section>`;
@@ -1547,7 +1898,7 @@ window.__REPORT_DATA__ = /*__REPORT_DATA_PLACEHOLDER__*/null;
         return `<div class="dd-ws-item">
           <div class="dd-ws-top">
             <span class="dd-ws-name">${esc(w.label)}${w.subagents > 0 ? ` <span class="tag">${w.subagents} 子Agent</span>` : ''}</span>
-            <span class="dd-ws-val">${fmtTok(wv)}<small>${wpct}% · ${fmtNum(w.steps)} 步</small></span>
+            <span class="dd-ws-val">${w.costActualCny !== undefined ? `¥${fmtNum(w.costActualCny)} · ` : ''}${fmtTok(wv)}<small>${wpct}% · ${fmtNum(w.steps)} 步</small></span>
           </div>
           <div class="bar-bg"><div class="bar-fill" style="background:${idx === 0 ? PALETTE.charts[0] : PALETTE.charts[2]}" data-w="${barW.toFixed(1)}%"></div></div>
           ${w.detail ? `<div class="dd-ws-detail">${esc(w.detail)}</div>` : ''}
@@ -1584,8 +1935,8 @@ window.__REPORT_DATA__ = /*__REPORT_DATA_PLACEHOLDER__*/null;
       }).join('');
 
       act3Deep = `
-      <section class="act" data-act="3">
-        <div class="sec-kicker">03 · TOP PROJECT DEEP DIVE</div>
+      <section class="act" data-act="6">
+        <div class="sec-kicker">06 · TOP PROJECT DEEP DIVE</div>
         <div class="sec-head">
           <div>
             <h2 class="sec-title">最耗算力项目：<span class="accent">${esc(dp.title)}</span></h2>
@@ -1628,7 +1979,7 @@ window.__REPORT_DATA__ = /*__REPORT_DATA_PLACEHOLDER__*/null;
         </div>
       </section>`;
     } else {
-      act3Deep = `<section class="act" data-act="3"><div class="sec-kicker">03 · TOP PROJECT DEEP DIVE</div><div class="card" style="color:var(--muted)">暂无足够项目数据生成拆解。</div></section>`;
+      act3Deep = `<section class="act" data-act="6"><div class="sec-kicker">06 · TOP PROJECT DEEP DIVE</div><div class="card" style="color:var(--muted)">暂无足够项目数据生成拆解。</div></section>`;
     }
 
     // Act 4: Monthly Trajectory + Peak Day / Heatmap sub-tab
@@ -1643,8 +1994,8 @@ window.__REPORT_DATA__ = /*__REPORT_DATA_PLACEHOLDER__*/null;
     const pdRows = (peakDay?.breakdown || []).slice(0, 3).map((b) => `<div class="pd-row"><strong>${esc(b.title)}</strong><span>${fmtTok(isNet ? b.net : b.tot)}</span></div>`).join('');
 
     const act3 = `
-      <section class="act" data-act="4">
-        <div class="sec-kicker">04 · TIMELINE</div>
+      <section class="act" data-act="7">
+        <div class="sec-kicker">07 · TIMELINE</div>
         <div class="sec-head">
           <div>
             <h2 class="sec-title">${peakMonth ? esc(peakMonth.label) : '年度'}是最密集的 <span class="accent">创作月</span></h2>
@@ -1683,8 +2034,8 @@ window.__REPORT_DATA__ = /*__REPORT_DATA_PLACEHOLDER__*/null;
     const brNote = brIsNet ? v.burnRate?.netNote : v.burnRate?.totNote;
 
     const act4 = `
-      <section class="act" data-act="5">
-        <div class="sec-kicker">05 · VELOCITY</div>
+      <section class="act" data-act="8">
+        <div class="sec-kicker">08 · VELOCITY</div>
         <div class="sec-head">
           <div>
             <h2 class="sec-title">最狂飙的 <span class="accent">1 分钟</span></h2>
@@ -1722,8 +2073,8 @@ window.__REPORT_DATA__ = /*__REPORT_DATA_PLACEHOLDER__*/null;
     // Act 5: Circadian Rhythm (sub-tab clock / weekday)
     const pkHr = v.peakHour ? v.peakHour.hour : 22;
     const act5 = `
-      <section class="act" data-act="6">
-        <div class="sec-kicker">06 · CIRCADIAN</div>
+      <section class="act" data-act="9">
+        <div class="sec-kicker">09 · CIRCADIAN</div>
         <div class="sec-head">
           <div>
             <h2 class="sec-title">属于你的 <span class="accent">生物钟</span></h2>
@@ -1756,48 +2107,11 @@ window.__REPORT_DATA__ = /*__REPORT_DATA_PLACEHOLDER__*/null;
         </div>
       </section>`;
 
-    // Act 6: Models Donut (Top 4 + Other) & Cache Economics
-    const groupedModels = groupTopModels(v.models || [], isNet);
-    const modelTotal = Math.max(1, groupedModels.reduce((s, m) => s + (isNet ? m.net : m.tot), 0));
-    const mlHtml = groupedModels.map((m, i) => {
-      const val = isNet ? m.net : m.tot;
-      const pct = ((val / modelTotal) * 100).toFixed(1);
-      return `<div class="ml-row" data-midx="${i}">
-        <i class="dot" style="background:${PALETTE.charts[i % PALETTE.charts.length]}"></i>
-        <span class="ml-name">${esc(m.displayName)}</span>
-        <span class="ml-val">${fmtTok(val)} · ${pct}%</span>
-      </div>`;
-    }).join('');
+    // Act 6 & Act 8 already built as actCostHero & actModelsCost above
+    const act6 = '';
+    const act8Cost = '';
 
-    const act6 = `
-      <section class="act" data-act="7">
-        <div class="sec-kicker">07 · MODELS & CACHE</div>
-        <div class="sec-head">
-          <div>
-            <h2 class="sec-title">主力模型与 <span class="accent">缓存账本</span></h2>
-            <p class="sec-sub">共调用 ${v.meta.modelCount} 个模型版本，这里归并展示 Top 4 与其他。</p>
-          </div>
-        </div>
-        <div class="card">
-          <div class="model-layout">
-            <div id="donutWrap">${buildDonutSvg(groupedModels, isNet)}</div>
-            <div class="model-legend" id="modelLegend">${mlHtml}</div>
-          </div>
-        </div>
-        <div class="cache-card">
-          <div>
-            <div class="stat-k">Prompt 缓存命中率</div>
-            <div class="cache-pct">${v.overview.cacheHitRatePct}%</div>
-          </div>
-          <div style="text-align:right">
-            <div class="stat-k">估算节省 API 费用（按公开单价折算）</div>
-            <div class="stat-v" style="font-size:22px;">约 $${v.overview.cacheSavingsUsd.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}</div>
-            <div class="stat-note">差不多省下了 <strong>${fmtNum(coffeeCups)} 杯冰美式</strong></div>
-          </div>
-        </div>
-      </section>`;
-
-    // Act 7: Digital Labor (Top 4 tools + 2-col milestone strip)
+    // Act 9: Digital Labor (Top 4 tools + 2-col milestone strip)
     const toolsTop = (v.tools || []).slice(0, 4);
     const maxTool = Math.max(1, ...toolsTop.map((t) => t.count));
     const toolsHtml = toolsTop.map((t, i) => {
@@ -1812,8 +2126,8 @@ window.__REPORT_DATA__ = /*__REPORT_DATA_PLACEHOLDER__*/null;
     const errB = v.milestones?.errorBreakdown || {};
 
     const act7 = `
-      <section class="act" data-act="8">
-        <div class="sec-kicker">08 · DIGITAL LABOR</div>
+      <section class="act" data-act="10">
+        <div class="sec-kicker">10 · DIGITAL LABOR</div>
         <div class="sec-head">
           <div>
             <h2 class="sec-title">工具调用与 <span class="accent">协作规模</span></h2>
@@ -1845,8 +2159,8 @@ window.__REPORT_DATA__ = /*__REPORT_DATA_PLACEHOLDER__*/null;
     </div>`).join('');
 
     const act8 = `
-      <section class="act" data-act="9">
-        <div class="sec-kicker">09 · EVOLUTION</div>
+      <section class="act" data-act="11">
+        <div class="sec-kicker">11 · EVOLUTION</div>
         <div class="sec-head">
           <div>
             <h2 class="sec-title">领域版图与 <span class="accent">月度演进</span></h2>
@@ -1869,8 +2183,8 @@ window.__REPORT_DATA__ = /*__REPORT_DATA_PLACEHOLDER__*/null;
     const p = v.persona || {};
     const badgesHtml = (p.badges || []).map((b) => `<span class="p-badge">${esc(b)}</span>`).join('');
     const act9 = `
-      <section class="act" data-act="10">
-        <div class="sec-kicker">10 · PERSONA</div>
+      <section class="act" data-act="12">
+        <div class="sec-kicker">12 · PERSONA</div>
         <div class="persona-card" id="personaCard">
           <div class="persona-kicker">${esc(v.meta.year)} · ${esc(p.archetype || 'AI 协奏者')}</div>
           <h2 class="persona-title">${esc(p.title || '效率构建者')}</h2>
@@ -1881,14 +2195,14 @@ window.__REPORT_DATA__ = /*__REPORT_DATA_PLACEHOLDER__*/null;
         </div>
         <div class="share-magnet">
           <h3>把这一年的算力账单存下来</h3>
-          <p>导出 1200×2860 高清长卷图，脱敏开关就在分享弹窗里，一键同步生成小红书配文。</p>
+          <p>导出 1200×3260 高清长卷图，脱敏开关就在分享弹窗里，一键同步生成小红书配文。</p>
           <button class="magnet-btn" id="xhsShareBtn">晒出我的年度账单</button>
         </div>
       </section>`;
 
     const footer = `<footer class="report-footer">100% 本地离线生成 · 所有日志解析与图表渲染均在本机完成 · 生成于 ${esc(DATA.generatedAt || '')}</footer>`;
 
-    root.innerHTML = act0 + act1 + act2 + act3Deep + act3 + act4 + act5 + act6 + act7 + act8 + act9 + footer;
+    root.innerHTML = act0 + act1 + actCostHero + actModelsCost + actModelsTok + act2 + act3Deep + act3 + act4 + act5 + act7 + act8 + act9 + footer;
 
     // Bind dynamic handlers
     const startBtn = document.getElementById('startJourneyBtn');
@@ -1896,13 +2210,30 @@ window.__REPORT_DATA__ = /*__REPORT_DATA_PLACEHOLDER__*/null;
 
     const toggleRankBtn = document.getElementById('toggleRankBtn');
     if (toggleRankBtn) toggleRankBtn.onclick = () => { STATE.rankExpanded = !STATE.rankExpanded; renderAll(); };
+    const toggleRankBtn2 = document.getElementById('toggleRankBtn2');
+    if (toggleRankBtn2) toggleRankBtn2.onclick = () => { STATE.rankExpanded = !STATE.rankExpanded; renderAll(); };
 
     root.querySelectorAll('[data-rtab]').forEach((b) => { b.onclick = () => { STATE.rankTab = b.dataset.rtab; renderAll(); }; });
     root.querySelectorAll('[data-dtab]').forEach((b) => { b.onclick = () => { STATE.deepTab = b.dataset.dtab; renderAll(); }; });
     root.querySelectorAll('[data-ttab]').forEach((b) => { b.onclick = () => { STATE.timeTab = b.dataset.ttab; renderAll(); }; });
     root.querySelectorAll('[data-bmode]').forEach((b) => { b.onclick = () => { STATE.burnMetric = b.dataset.bmode; renderAll(); }; });
     root.querySelectorAll('[data-ctab]').forEach((b) => { b.onclick = () => { STATE.clockTab = b.dataset.ctab; renderAll(); }; });
+    root.querySelectorAll('[data-costtab]').forEach((b) => { b.onclick = () => { STATE.costTab = b.dataset.costtab; renderAll(); }; });
     root.querySelectorAll('[data-etab]').forEach((b) => { b.onclick = () => { STATE.evoTab = b.dataset.etab; renderAll(); }; });
+
+    const fxInp = document.getElementById('costFxInp');
+    if (fxInp) fxInp.onchange = (e) => { const n = parseFloat(e.target.value); if (n > 0) { STATE.costFx = n; renderAll(); } };
+    const resetCostBtn = document.getElementById('resetCostRatesBtn');
+    if (resetCostBtn) resetCostBtn.onclick = () => { STATE.costOverrides = {}; STATE.costFx = 7.20; renderAll(); showToast('已恢复官方默认单价'); };
+    root.querySelectorAll('[data-cfield]').forEach((inp) => {
+      inp.onchange = (e) => {
+        const key = e.target.closest('tr').dataset.ckey;
+        const field = e.target.dataset.cfield;
+        const val = Math.max(0, parseFloat(e.target.value) || 0);
+        STATE.costOverrides[key] = { ...(STATE.costOverrides[key] || {}), [field]: val };
+        renderAll();
+      };
+    });
 
     root.querySelectorAll('.rank-item[data-rank-idx]').forEach((item) => {
       item.addEventListener('click', () => item.classList.toggle('open'));
@@ -1921,18 +2252,22 @@ window.__REPORT_DATA__ = /*__REPORT_DATA_PLACEHOLDER__*/null;
       if (h) bindTooltip(s, () => `<strong>${String(h.hour).padStart(2, '0')}:00</strong><br>${isNet ? '净消耗' : '总吞吐'}: ${fmtTok(isNet ? h.net : h.tot)}<br>${fmtNum(h.steps)} 步`);
     });
 
-    const rows = document.querySelectorAll('#modelLegend .ml-row');
-    const segs = document.querySelectorAll('#donutWrap .donut-seg');
-    const hiModel = (idx) => {
-      rows.forEach((r) => r.classList.toggle('hot', r.dataset.midx === idx));
-      segs.forEach((s) => {
-        const m = s.dataset.midx === idx;
-        s.style.opacity = idx === null || m ? '1' : '0.32';
-        s.setAttribute('stroke-width', m ? '28' : '24');
-      });
+    const bindDonutSync = (wrapSel, legendSel) => {
+      const rows = document.querySelectorAll(`${legendSel} .ml-row`);
+      const segs = document.querySelectorAll(`${wrapSel} .donut-seg`);
+      const hiModel = (idx) => {
+        rows.forEach((r) => r.classList.toggle('hot', r.dataset.midx === idx));
+        segs.forEach((s) => {
+          const m = s.dataset.midx === idx;
+          s.style.opacity = idx === null || m ? '1' : '0.32';
+          s.setAttribute('stroke-width', m ? '28' : '24');
+        });
+      };
+      rows.forEach((r) => { r.addEventListener('mouseenter', () => hiModel(r.dataset.midx)); r.addEventListener('mouseleave', () => hiModel(null)); });
+      segs.forEach((s) => { s.addEventListener('mouseenter', () => hiModel(s.dataset.midx)); s.addEventListener('mouseleave', () => hiModel(null)); });
     };
-    rows.forEach((r) => { r.addEventListener('mouseenter', () => hiModel(r.dataset.midx)); r.addEventListener('mouseleave', () => hiModel(null)); });
-    segs.forEach((s) => { s.addEventListener('mouseenter', () => hiModel(s.dataset.midx)); s.addEventListener('mouseleave', () => hiModel(null)); });
+    bindDonutSync('#costDonutWrap', '#costModelLegend');
+    bindDonutSync('#tokDonutWrap', '#tokModelLegend');
 
     const ctaExport = document.getElementById('ctaExportBtn');
     if (ctaExport) ctaExport.onclick = openExportModal;
@@ -2012,7 +2347,7 @@ window.__REPORT_DATA__ = /*__REPORT_DATA_PLACEHOLDER__*/null;
     }
   });
 
-  // Export Modal & Offline P2-Editorial Long-Scroll Canvas PNG Exporter (1200x2520)
+  // Export Modal & Offline P2-Editorial Long-Scroll Canvas PNG Exporter (1200x3260)
   const modal = document.getElementById('exportModal');
   const expCanvas = document.getElementById('exportCanvas');
   const chkPriv = document.getElementById('expPrivacy');
@@ -2065,19 +2400,28 @@ window.__REPORT_DATA__ = /*__REPORT_DATA_PLACEHOLDER__*/null;
 
   function buildSocialCaption(v, isNet, privMode, hideDates) {
     const bigTok = isNet ? v.overview.net : v.overview.tot;
-    const coffee = Math.max(1, Math.round((v.overview.cacheSavingsUsd * 7.2) / 18));
+    const { calcModelsAll, liveTotalActualCny, liveTotalSaveCny, costCoffee } = computeLiveCostSummary(v);
     const pd = isNet ? v.peakDayNet : v.peakDay;
     const dayText = getDateText(pd?.ymd, pd?.ym, hideDates);
     const p = v.persona || {};
     const personaName = privMode === 'off' ? p.title : p.safeTitle;
-    const top1 = [...(v.topTasks || [])].sort((a, b) => (isNet ? b.net - a.net : b.tot - a.tot))[0];
+    const top1 = [...(v.topTasks || [])].sort((a, b) => (b.costActualCny || 0) - (a.costActualCny || 0) || (b.tot || 0) - (a.tot || 0))[0];
     const topLine = privMode === 'blur'
-      ? `第一名占下 ${fmtTok(top1 ? (isNet ? top1.net : top1.tot) : 0)} Token`
-      : `最投入项目「${pickPlain(top1?.title, top1?.safeTitle, privMode)}」· ${fmtTok(top1 ? (isNet ? top1.net : top1.tot) : 0)}`;
+      ? `最花钱项目约 ¥${fmtNum(top1?.costActualCny || 0)} · ${fmtTok(top1 ? (isNet ? top1.net : top1.tot) : 0)} Token`
+      : `最花钱项目「${pickPlain(top1?.title, top1?.safeTitle, privMode)}」约 ¥${fmtNum(top1?.costActualCny || 0)} · ${fmtTok(top1 ? (isNet ? top1.net : top1.tot) : 0)} Token`;
+    const topCost = [...calcModelsAll].sort((a, b) => b.actualCny - a.actualCny)[0];
+    const topTok = [...calcModelsAll].sort((a, b) => (isNet ? b.net - a.net : b.tot - a.tot))[0];
+    let modelLine = '';
+    if (topCost && topTok) {
+      modelLine = topCost.key !== topTok.key
+        ? `最烧钱模型 ${topCost.displayName}（¥${fmtNum(Math.round(topCost.actualCny))}）vs 最扛量模型 ${topTok.displayName}（${fmtTok(isNet ? topTok.net : topTok.tot)} 仅花 ¥${fmtNum(Math.round(topTok.actualCny))}）`
+        : `主力模型 ${topCost.displayName}（${fmtTok(isNet ? topCost.net : topCost.tot)} · ¥${fmtNum(Math.round(topCost.actualCny))}）`;
+    }
     return [
       `我的 ${v.meta.year} 年度AI使用报告出炉了`,
       `全年${isNet ? '净消耗' : '总吞吐'} ${fmtTok(bigTok)}（≈ ${fmtYi(bigTok)}），AI 输出写了 ${v.overview.threeBodyBooksApprox} 本《三体》`,
-      `Prompt 缓存命中率 ${v.overview.cacheHitRatePct}%，省下约 ${fmtNum(coffee)} 杯冰美式`,
+      `按官方标准 API 折算今年花费约 ¥${fmtNum(Math.round(liveTotalActualCny))}（缓存省下 ¥${fmtNum(Math.round(liveTotalSaveCny))}，≈ ${fmtNum(costCoffee)} 杯冰美式）`,
+      ...(modelLine ? [modelLine] : []),
       topLine,
       `最忙一天 ${dayText} · 年度身份【${personaName}】`,
       `#${v.meta.year}AI年度报告 #我的AI算力账单 #AI编程 #效率工具`,
@@ -2096,12 +2440,13 @@ window.__REPORT_DATA__ = /*__REPORT_DATA_PLACEHOLDER__*/null;
   }
 
   function drawLongImage(v, isNet, privMode, hideDates) {
-    const W = 1200, H = 2860;
+    const W = 1200, H = 3260;
     expCanvas.width = W;
     expCanvas.height = H;
     const ctx = expCanvas.getContext('2d');
     const F = '"PingFang SC","Microsoft YaHei","Segoe UI",sans-serif';
     const M = 'ui-monospace,"Cascadia Mono",Consolas,monospace';
+    const { fx, calcModelsAll, liveTotalActualCny, liveTotalNoCacheCny, liveTotalSaveCny, liveSavePct, costCoffee, subMonths } = computeLiveCostSummary(v);
 
     // Calm matte obsidian background
     ctx.fillStyle = PALETTE.bg;
@@ -2109,210 +2454,316 @@ window.__REPORT_DATA__ = /*__REPORT_DATA_PLACEHOLDER__*/null;
     ctx.fillStyle = PALETTE.accent;
     ctx.fillRect(0, 0, W, 8);
 
-    // Header
+    // Header (y = 0..230)
     ctx.fillStyle = PALETTE.accent2;
     ctx.font = `600 22px ${M}`;
-    ctx.fillText(`${v.meta.year} · ${v.meta.label} · ANNUAL REPORT`, 72, 92);
+    ctx.fillText(`${v.meta.year} · ${v.meta.label} · ANNUAL REPORT`, 72, 84);
 
     const p = v.persona || {};
     ctx.fillStyle = PALETTE.text;
-    ctx.font = `800 62px ${F}`;
-    ctx.fillText(`你的 ${v.meta.year} 年度AI使用报告`, 72, 174);
+    ctx.font = `800 60px ${F}`;
+    ctx.fillText(`你的 ${v.meta.year} 年度AI使用报告`, 72, 160);
 
     ctx.fillStyle = PALETTE.muted;
-    ctx.font = `400 26px ${F}`;
+    ctx.font = `400 24px ${F}`;
     const range0 = hideDates ? (v.meta.tokenDateRange[0] || '').slice(0, 7) : v.meta.tokenDateRange[0];
     const range1 = hideDates ? (v.meta.tokenDateRange[1] || '').slice(0, 7) : v.meta.tokenDateRange[1];
-    ctx.fillText(`${range0} — ${range1} · ${v.meta.activeDays} 个活跃日 · ${isNet ? '净消耗口径' : '总吞吐口径'}`, 72, 224);
+    ctx.fillText(`${range0} — ${range1} · ${v.meta.activeDays} 个活跃日 · ${isNet ? '净消耗口径' : '总吞吐口径'}`, 72, 208);
 
-    // Hero Metric Card
+    // Card 1 — 全年总吞吐 Hero (y = 252, h = 300)
     const bigTok = isNet ? v.overview.net : v.overview.tot;
     const readBooks = Math.max(1, Math.round((bigTok * 0.75) / 880000));
-    const coffee = Math.max(1, Math.round((v.overview.cacheSavingsUsd * 7.2) / 18));
-    drawCard(ctx, 72, 276, W - 144, 340, 24);
+    drawCard(ctx, 72, 252, W - 144, 300, 24);
     ctx.fillStyle = PALETTE.dim;
-    ctx.font = `500 22px ${F}`;
-    ctx.fillText(isNet ? '全年净消耗 Token（非缓存）' : '全年总吞吐 Token（含缓存）', 120, 344);
+    ctx.font = `500 21px ${F}`;
+    ctx.fillText(isNet ? '全年净消耗 Token（非缓存）' : '全年总吞吐 Token（含缓存）', 120, 308);
     ctx.fillStyle = PALETTE.accent;
-    ctx.font = `800 112px ${M}`;
-    ctx.fillText(fmtTok(bigTok), 120, 472);
+    ctx.font = `800 104px ${M}`;
+    ctx.fillText(fmtTok(bigTok), 120, 424);
     ctx.fillStyle = PALETTE.muted;
-    ctx.font = `400 26px ${F}`;
-    ctx.fillText(`约 ${fmtYi(bigTok)} · 相当于翻完 ${fmtNum(readBooks)} 本《三体》全集`, 120, 526);
+    ctx.font = `400 25px ${F}`;
+    ctx.fillText(`约 ${fmtYi(bigTok)} · 相当于翻完 ${fmtNum(readBooks)} 本《三体》全集`, 120, 476);
     ctx.fillStyle = PALETTE.dim;
+    ctx.font = `400 21px ${F}`;
+    ctx.fillText(`AI 输出 ${fmtTok(v.overview.out)}（${v.overview.threeBodyBooksApprox} 本《三体》） · 独立任务 ${v.meta.tokenTrackedTasks} · 模型调用 ${fmtNum(v.overview.steps)} 步`, 120, 518);
+
+    // Card 2 — 全年标准 API 花费（人民币 ¥）(y = 580, h = 250)
+    drawCard(ctx, 72, 580, W - 144, 250, 24);
+    ctx.fillStyle = PALETTE.dim;
+    ctx.font = `500 21px ${F}`;
+    ctx.fillText(`按官方标准价折算 · 含缓存实付（汇率 1 USD = ${fx.toFixed(2)} CNY）`, 120, 634);
+    ctx.fillStyle = PALETTE.accent;
+    ctx.font = `800 86px ${M}`;
+    ctx.fillText(`¥${fmtNum(Math.round(liveTotalActualCny))}`, 120, 736);
+    ctx.fillStyle = PALETTE.muted;
     ctx.font = `400 22px ${F}`;
-    ctx.fillText(`AI 输出 ${fmtTok(v.overview.out)}（${v.overview.threeBodyBooksApprox} 本《三体》） · 独立任务 ${v.meta.tokenTrackedTasks} · 模型调用 ${fmtNum(v.overview.steps)} 步`, 120, 574);
+    ctx.fillText(`无缓存原价 ¥${fmtNum(Math.round(liveTotalNoCacheCny))} · 折合 ${subMonths} 个月高阶订阅`, 120, 792);
 
-    // 3 Stat Tiles
-    const tileW = (W - 144 - 40) / 3;
-    const pd = isNet ? v.peakDayNet : v.peakDay;
-    const tiles = [
-      ['缓存命中率', `${v.overview.cacheHitRatePct}%`, `省下约 ${fmtNum(coffee)} 杯冰美式`, PALETTE.accent2],
-      ['最忙一天', getDateText(pd?.ymd, pd?.ym, hideDates), `${fmtTok(isNet ? pd?.net : pd?.tot)} · ${fmtNum(pd?.steps)} 步`, PALETTE.accent],
-      ['全天黄金小时', `${String(v.peakHour?.hour ?? 22).padStart(2, '0')}:00`, `深夜陪伴 ${fmtNum(v.lateNightSteps)} 次`, PALETTE.charts[2]],
-    ];
-    tiles.forEach(([k, val, sub, col], i) => {
-      const tx = 72 + i * (tileW + 20);
-      drawCard(ctx, tx, 646, tileW, 196, 20);
-      ctx.fillStyle = PALETTE.dim;
-      ctx.font = `500 20px ${F}`;
-      ctx.fillText(k, tx + 32, 698);
-      ctx.fillStyle = col;
-      ctx.font = `800 44px ${M}`;
-      ctx.fillText(val, tx + 32, 762);
-      ctx.fillStyle = PALETTE.muted;
-      ctx.font = `400 20px ${F}`;
-      ctx.fillText(sub, tx + 32, 808);
-    });
+    ctx.strokeStyle = PALETTE.border;
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(730, 616);
+    ctx.lineTo(730, 796);
+    ctx.stroke();
 
-    // Top 5 Ranking Card
-    const tasks = [...(v.topTasks || [])].sort((a, b) => (isNet ? b.net - a.net : b.tot - a.tot)).slice(0, 5);
-    const maxT = Math.max(1, ...tasks.map((t) => (isNet ? t.net : t.tot)));
-    drawCard(ctx, 72, 874, W - 144, 520, 24);
+    ctx.fillStyle = PALETTE.dim;
+    ctx.font = `500 19px ${F}`;
+    ctx.fillText('Prompt 缓存命中率', 770, 640);
+    ctx.fillStyle = PALETTE.accent2;
+    ctx.font = `800 40px ${M}`;
+    ctx.fillText(`${v.overview.cacheHitRatePct}%`, 770, 688);
+    ctx.fillStyle = PALETTE.dim;
+    ctx.font = `500 19px ${F}`;
+    ctx.fillText('缓存直接省下', 770, 740);
     ctx.fillStyle = PALETTE.text;
-    ctx.font = `700 28px ${F}`;
-    ctx.fillText('消耗最多 Top 5 项目', 112, 938);
-    tasks.forEach((t, i) => {
-      const ry = 994 + i * 76;
-      const val = isNet ? t.net : t.tot;
-      const bw = Math.max(24, ((W - 340) * val) / maxT);
-      ctx.fillStyle = i === 0 ? PALETTE.accent : PALETTE.dim;
-      ctx.font = `700 24px ${M}`;
-      ctx.fillText(String(i + 1), 112, ry + 6);
+    ctx.font = `800 34px ${M}`;
+    ctx.fillText(`¥${fmtNum(Math.round(liveTotalSaveCny))}`, 770, 784);
+    ctx.fillStyle = PALETTE.muted;
+    ctx.font = `400 18px ${F}`;
+    ctx.fillText(`省下 ${liveSavePct}% · ≈ ${fmtNum(costCoffee)} 杯冰美式`, 770, 812);
+
+    // Card 3 — 双模型对比：烧钱榜 vs 用量榜 (y = 858..1278)
+    const totalAllCost = Math.max(0.01, calcModelsAll.reduce((s, m) => s + m.actualCny, 0));
+    const totalAllTok = Math.max(1, calcModelsAll.reduce((s, m) => s + (isNet ? m.net : m.tot), 0));
+    const top4Cost = [...calcModelsAll].sort((a, b) => b.actualCny - a.actualCny).slice(0, 4);
+    const top4Tok = [...calcModelsAll].sort((a, b) => (isNet ? b.net - a.net : b.tot - a.tot)).slice(0, 4);
+    const maxCostM = Math.max(1, ...top4Cost.map((m) => m.actualCny));
+    const maxTokM = Math.max(1, ...top4Tok.map((m) => (isNet ? m.net : m.tot)));
+
+    drawCard(ctx, 72, 858, 516, 340, 24);
+    ctx.fillStyle = PALETTE.text;
+    ctx.font = `700 24px ${F}`;
+    ctx.fillText('最烧钱模型 Top 4（¥）', 108, 910);
+    top4Cost.forEach((m, i) => {
+      const ry = 964 + i * 54;
+      const pct = ((m.actualCny / totalAllCost) * 100).toFixed(1);
+      ctx.fillStyle = PALETTE.charts[i % PALETTE.charts.length];
+      ctx.beginPath();
+      ctx.arc(116, ry - 6, 6, 0, Math.PI * 2);
+      ctx.fill();
       ctx.fillStyle = PALETTE.text;
-      ctx.font = `600 23px ${F}`;
-      const label = pickPlain(t.title, t.safeTitle, privMode).slice(0, 28);
-      ctx.fillText(label, 152, ry + 6);
+      ctx.font = `500 19px ${F}`;
+      ctx.fillText(m.displayName.slice(0, 18), 132, ry);
       ctx.fillStyle = PALETTE.muted;
-      ctx.font = `600 22px ${M}`;
+      ctx.font = `600 18px ${M}`;
       ctx.textAlign = 'right';
-      ctx.fillText(fmtTok(val), W - 112, ry + 6);
+      ctx.fillText(`¥${fmtNum(Math.round(m.actualCny))} (${pct}%)`, 552, ry);
       ctx.textAlign = 'left';
-      roundRect(ctx, 152, ry + 20, W - 264, 10, 5);
+      roundRect(ctx, 112, ry + 14, 436, 7, 3.5);
       ctx.fillStyle = PALETTE.surface2;
       ctx.fill();
-      roundRect(ctx, 152, ry + 20, Math.min(W - 264, bw), 10, 5);
-      ctx.fillStyle = i === 0 ? PALETTE.accent : PALETTE.charts[2];
+      roundRect(ctx, 112, ry + 14, Math.max(10, (436 * m.actualCny) / maxCostM), 7, 3.5);
+      ctx.fillStyle = i === 0 ? PALETTE.accent : PALETTE.charts[i % PALETTE.charts.length];
       ctx.fill();
     });
 
-    // Top Project Deep-Dive Card
+    drawCard(ctx, 612, 858, 516, 340, 24);
+    ctx.fillStyle = PALETTE.text;
+    ctx.font = `700 24px ${F}`;
+    ctx.fillText('最扛量模型 Top 4（Token）', 648, 910);
+    top4Tok.forEach((m, i) => {
+      const ry = 964 + i * 54;
+      const val = isNet ? m.net : m.tot;
+      const pct = ((val / totalAllTok) * 100).toFixed(1);
+      ctx.fillStyle = i === 0 ? PALETTE.charts[2] : PALETTE.charts[i % PALETTE.charts.length];
+      ctx.beginPath();
+      ctx.arc(656, ry - 6, 6, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = PALETTE.text;
+      ctx.font = `500 19px ${F}`;
+      ctx.fillText(m.displayName.slice(0, 18), 672, ry);
+      ctx.fillStyle = PALETTE.muted;
+      ctx.font = `600 18px ${M}`;
+      ctx.textAlign = 'right';
+      ctx.fillText(`${fmtTok(val)} (${pct}%)`, 1092, ry);
+      ctx.textAlign = 'left';
+      roundRect(ctx, 652, ry + 14, 436, 7, 3.5);
+      ctx.fillStyle = PALETTE.surface2;
+      ctx.fill();
+      roundRect(ctx, 652, ry + 14, Math.max(10, (436 * val) / maxTokM), 7, 3.5);
+      ctx.fillStyle = PALETTE.charts[2];
+      ctx.fill();
+    });
+
+    // Contrast strip (y = 1214, h = 64)
+    const topCost = top4Cost[0];
+    const topTok = top4Tok[0];
+    roundRect(ctx, 72, 1214, W - 144, 64, 16);
+    ctx.fillStyle = PALETTE.surface2;
+    ctx.fill();
+    ctx.strokeStyle = PALETTE.border;
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+    ctx.fillStyle = PALETTE.muted;
+    ctx.font = `500 20px ${F}`;
+    if (topCost && topTok) {
+      const topTokVal = isNet ? topTok.net : topTok.tot;
+      const contrastLine = topCost.key !== topTok.key
+        ? `反差亮点：最烧钱 ${topCost.displayName}（¥${fmtNum(Math.round(topCost.actualCny))}）  vs  最扛量 ${topTok.displayName}（${fmtTok(topTokVal)} 仅花 ¥${fmtNum(Math.round(topTok.actualCny))}）`
+        : `主力引擎：${topCost.displayName} 同时包揽花费榜（¥${fmtNum(Math.round(topCost.actualCny))}）与用量榜（${fmtTok(topTokVal)}）第一`;
+      ctx.fillText(contrastLine.slice(0, 62), 104, 1253);
+    }
+
+    // Card 4 — 最花钱 Top 5 项目及花销详情 (y = 1306, h = 580)
+    const costTasks = [...(v.topTasks || [])].sort((a, b) => (b.costActualCny || 0) - (a.costActualCny || 0)).slice(0, 5);
+    const maxC = Math.max(1, ...costTasks.map((t) => t.costActualCny || 0));
+    drawCard(ctx, 72, 1306, W - 144, 580, 24);
+    ctx.fillStyle = PALETTE.text;
+    ctx.font = `700 28px ${F}`;
+    ctx.fillText('最花钱 Top 5 项目', 112, 1364);
+    ctx.fillStyle = PALETTE.dim;
+    ctx.font = `500 19px ${F}`;
+    ctx.textAlign = 'right';
+    ctx.fillText('含各项目内最烧钱子项', W - 112, 1364);
+    ctx.textAlign = 'left';
+
+    costTasks.forEach((t, i) => {
+      const ry = 1424 + i * 92;
+      const cVal = t.costActualCny || 0;
+      const tVal = isNet ? t.net : t.tot;
+      const bw = Math.max(24, (936 * cVal) / maxC);
+      ctx.fillStyle = i === 0 ? PALETTE.accent : PALETTE.dim;
+      ctx.font = `700 24px ${M}`;
+      ctx.fillText(String(i + 1), 112, ry + 2);
+      ctx.fillStyle = PALETTE.text;
+      ctx.font = `600 22px ${F}`;
+      ctx.fillText(pickPlain(t.title, t.safeTitle, privMode).slice(0, 26), 152, ry + 2);
+      ctx.fillStyle = i === 0 ? PALETTE.accent : PALETTE.muted;
+      ctx.font = `600 21px ${M}`;
+      ctx.textAlign = 'right';
+      ctx.fillText(`¥${fmtNum(cVal)} · ${fmtTok(tVal)}`, W - 112, ry + 2);
+      ctx.textAlign = 'left';
+      roundRect(ctx, 152, ry + 14, 936, 9, 4.5);
+      ctx.fillStyle = PALETTE.surface2;
+      ctx.fill();
+      roundRect(ctx, 152, ry + 14, Math.min(936, bw), 9, 4.5);
+      ctx.fillStyle = i === 0 ? PALETTE.accent : PALETTE.charts[2];
+      ctx.fill();
+      const sub = (t.costBreakdown || [])[0];
+      if (sub) {
+        const subLabel = privMode === 'blur' ? '核心模块' : (privMode === 'off' ? sub.label : (sub.safeLabel || sub.label));
+        const subKind = sub.kind === 'workstream' ? '最烧钱板块' : '最烧钱模型';
+        ctx.fillStyle = PALETTE.dim;
+        ctx.font = `400 17px ${F}`;
+        ctx.fillText(`${subKind}：${String(subLabel || '').slice(0, 24)}（¥${fmtNum(sub.costCny || 0)} · 占 ${sub.sharePct}%）`, 152, ry + 44);
+      }
+    });
+
+    // Card 5 — 最耗算力项目深度拆解 (y = 1914, h = 308)
     const dd = v.topProjectDeepDive;
     const wsTop = (dd?.workstreams || []).slice(0, 4);
-    const yOff = 340;
-    drawCard(ctx, 72, 1426, W - 144, 308, 24);
+    drawCard(ctx, 72, 1914, W - 144, 308, 24);
     if (dd && dd.project) {
       const dp = dd.project;
       const pName = privMode === 'blur' ? '██████' : (privMode === 'off' ? dp.title : dp.safeTitle);
+      const matchedTask = (v.topTasks || []).find((t) => t.id === dp.id);
+      const wsCostSum = (dd.workstreams || []).reduce((s, w) => s + (w.costActualCny || 0), 0);
+      const topTaskCost = matchedTask?.costActualCny ?? (wsCostSum > 0 ? wsCostSum : 0);
       ctx.fillStyle = PALETTE.text;
       ctx.font = `700 26px ${F}`;
-      ctx.fillText(`最耗算力项目拆解 · ${pName.slice(0, 20)}`, 112, 1484);
+      ctx.fillText(`最耗算力项目拆解 · ${pName.slice(0, 20)}`, 112, 1972);
       ctx.fillStyle = PALETTE.dim;
       ctx.font = `500 20px ${M}`;
       ctx.textAlign = 'right';
-      ctx.fillText(`${isNet ? dp.shareNetPct : dp.shareTotPct}% · ${fmtTok(isNet ? dp.net : dp.tot)}`, W - 112, 1484);
+      ctx.fillText(`${topTaskCost ? `¥${fmtNum(topTaskCost)} · ` : ''}${isNet ? dp.shareNetPct : dp.shareTotPct}% · ${fmtTok(isNet ? dp.net : dp.tot)}`, W - 112, 1972);
       ctx.textAlign = 'left';
       const maxW = Math.max(1, ...wsTop.map((w) => (isNet ? w.net : w.tot)));
       wsTop.forEach((w, i) => {
-        const wy = 1536 + i * 48;
+        const wy = 2026 + i * 48;
         const wv = isNet ? w.net : w.tot;
         const wpct = isNet ? w.pctNet : w.pctTot;
         const wl = privMode === 'blur' ? `模块 #${i + 1}` : (privMode === 'off' ? w.label : w.safeLabel);
         ctx.fillStyle = PALETTE.muted;
         ctx.font = `500 20px ${F}`;
         ctx.fillText(wl.slice(0, 16), 112, wy);
-        roundRect(ctx, 410, wy - 14, 520, 12, 6);
+        roundRect(ctx, 410, wy - 14, 470, 12, 6);
         ctx.fillStyle = PALETTE.surface2;
         ctx.fill();
-        roundRect(ctx, 410, wy - 14, Math.max(14, (520 * wv) / maxW), 12, 6);
+        roundRect(ctx, 410, wy - 14, Math.max(14, (470 * wv) / maxW), 12, 6);
         ctx.fillStyle = i === 0 ? PALETTE.accent : PALETTE.charts[2];
         ctx.fill();
         ctx.fillStyle = PALETTE.text;
         ctx.font = `600 19px ${M}`;
         ctx.textAlign = 'right';
-        ctx.fillText(`${wpct}%`, W - 112, wy);
+        ctx.fillText(`${w.costActualCny ? `¥${fmtNum(w.costActualCny)} · ` : ''}${wpct}%`, W - 112, wy);
         ctx.textAlign = 'left';
       });
     }
 
-    // Monthly Bar Chart Card
-    drawCard(ctx, 72, 1426 + yOff, W - 144, 380, 24);
+    // Card 6 — 月度节奏曲线 (y = 2250, h = 360)
+    const pd = isNet ? v.peakDayNet : v.peakDay;
+    drawCard(ctx, 72, 2250, W - 144, 360, 24);
     ctx.fillStyle = PALETTE.text;
     ctx.font = `700 28px ${F}`;
-    ctx.fillText('月度节奏曲线', 112, 1488 + yOff);
+    ctx.fillText('月度节奏曲线', 112, 2310);
+    ctx.fillStyle = PALETTE.dim;
+    ctx.font = `500 20px ${F}`;
+    ctx.textAlign = 'right';
+    ctx.fillText(`最忙一天 ${getDateText(pd?.ymd, pd?.ym, hideDates)}`, W - 112, 2310);
+    ctx.textAlign = 'left';
     const months = v.monthly || [];
     const maxM = Math.max(1, ...months.map((m) => (isNet ? m.net : m.tot)));
     const peakMIdx = months.findIndex((m) => (isNet ? m.net : m.tot) === maxM);
     const slotW = (W - 240) / Math.max(1, months.length);
     months.forEach((m, i) => {
       const val = isNet ? m.net : m.tot;
-      const bh = val > 0 ? Math.max(10, (val / maxM) * 190) : 4;
+      const bh = val > 0 ? Math.max(10, (val / maxM) * 175) : 4;
       const bx = 120 + i * slotW + slotW * 0.22;
       const bw = slotW * 0.56;
-      const by = 1726 + yOff - bh;
+      const by = 2536 - bh;
       roundRect(ctx, bx, by, bw, bh, 6);
       ctx.fillStyle = i === peakMIdx && val > 0 ? PALETTE.accent : val > 0 ? PALETTE.charts[2] : PALETTE.surface2;
       ctx.fill();
       ctx.fillStyle = PALETTE.dim;
       ctx.font = `400 18px ${F}`;
       ctx.textAlign = 'center';
-      ctx.fillText(m.label, bx + bw / 2, 1762 + yOff);
+      ctx.fillText(m.label, bx + bw / 2, 2574);
     });
     ctx.textAlign = 'left';
 
-    // Burn Rate + Models side-by-side
+    // Card 7 — 瞬时峰值 & 黄金小时（左右双卡，y = 2638, h = 230）
     const br = isNet ? v.burnRate?.peak1MinNet : v.burnRate?.peak1MinTot;
-    drawCard(ctx, 72, 1838 + yOff, (W - 164) / 2, 260, 24);
+    drawCard(ctx, 72, 2638, 516, 230, 24);
     ctx.fillStyle = PALETTE.dim;
     ctx.font = `500 20px ${F}`;
-    ctx.fillText('1 分钟最高瞬时峰值', 112, 1894 + yOff);
+    ctx.fillText('1 分钟最高瞬时峰值', 112, 2690);
     ctx.fillStyle = PALETTE.accent;
-    ctx.font = `800 54px ${M}`;
-    ctx.fillText(fmtTok(br ? (isNet ? br.net : br.tot) : 0), 112, 1966 + yOff);
+    ctx.font = `800 50px ${M}`;
+    ctx.fillText(fmtTok(br ? (isNet ? br.net : br.tot) : 0), 112, 2758);
     ctx.fillStyle = PALETTE.muted;
-    ctx.font = `400 22px ${F}`;
-    ctx.fillText(`${br ? br.steps : 0} 步 · ${hideDates ? (br?.startMonth || '') : (br?.startDate || '')}`, 112, 2022 + yOff);
-    ctx.fillText(br ? `平均上下文 ${br.avgContextK}K` : '', 112, 2058 + yOff);
+    ctx.font = `400 20px ${F}`;
+    ctx.fillText(`${br ? br.steps : 0} 步 · ${hideDates ? (br?.startMonth || '') : (br?.startDate || '')}`, 112, 2806);
+    ctx.fillText(br ? `平均上下文 ${br.avgContextK}K` : '', 112, 2838);
 
-    const mx = 72 + (W - 164) / 2 + 20;
-    drawCard(ctx, mx, 1838 + yOff, (W - 164) / 2, 260, 24);
+    drawCard(ctx, 612, 2638, 516, 230, 24);
     ctx.fillStyle = PALETTE.dim;
     ctx.font = `500 20px ${F}`;
-    ctx.fillText('主力模型 Top 3', mx + 36, 1894 + yOff);
-    const gm = groupTopModels(v.models || [], isNet).slice(0, 3);
-    gm.forEach((m, i) => {
-      const my = 1948 + yOff + i * 48;
-      ctx.fillStyle = PALETTE.charts[i];
-      ctx.beginPath();
-      ctx.arc(mx + 44, my - 6, 7, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = PALETTE.text;
-      ctx.font = `500 21px ${F}`;
-      ctx.fillText(m.displayName.slice(0, 20), mx + 64, my);
-      ctx.fillStyle = PALETTE.muted;
-      ctx.font = `500 20px ${M}`;
-      ctx.textAlign = 'right';
-      ctx.fillText(fmtTok(isNet ? m.net : m.tot), mx + (W - 164) / 2 - 32, my);
-      ctx.textAlign = 'left';
-    });
+    ctx.fillText('全天黄金小时', 652, 2690);
+    ctx.fillStyle = PALETTE.charts[2];
+    ctx.font = `800 50px ${M}`;
+    ctx.fillText(`${String(v.peakHour?.hour ?? 22).padStart(2, '0')}:00`, 652, 2758);
+    ctx.fillStyle = PALETTE.muted;
+    ctx.font = `400 20px ${F}`;
+    ctx.fillText(`深夜陪伴 ${fmtNum(v.lateNightSteps)} 次`, 652, 2806);
+    ctx.fillText(`最忙一天 ${getDateText(pd?.ymd, pd?.ym, hideDates)}`, 652, 2838);
 
-    // Persona Footer Card
-    drawCard(ctx, 72, 2130 + yOff, W - 144, 246, 24, PALETTE.accent);
+    // Card 8 — 年度身份 Persona Footer Card (y = 2896, h = 246)
+    drawCard(ctx, 72, 2896, W - 144, 246, 24, PALETTE.accent);
     ctx.fillStyle = PALETTE.accent2;
     ctx.font = `600 20px ${M}`;
-    ctx.fillText(`${v.meta.year} · ${p.archetype || 'AI 协奏者'}`, 120, 2190 + yOff);
+    ctx.fillText(`${v.meta.year} · ${p.archetype || 'AI 协奏者'}`, 120, 2954);
     ctx.fillStyle = PALETTE.text;
-    ctx.font = `800 50px ${F}`;
-    ctx.fillText(privMode === 'off' ? (p.title || '') : (p.safeTitle || ''), 120, 2258 + yOff);
+    ctx.font = `800 48px ${F}`;
+    ctx.fillText(privMode === 'off' ? (p.title || '') : (p.safeTitle || ''), 120, 3022);
     ctx.fillStyle = PALETTE.muted;
     ctx.font = `400 23px ${F}`;
-    ctx.fillText((privMode === 'off' ? p.quote : p.safeQuote || '').slice(0, 38), 120, 2320 + yOff);
+    ctx.fillText((privMode === 'off' ? p.quote : p.safeQuote || '').slice(0, 38), 120, 3086);
 
-    // Privacy Stamp & Footer
+    // Privacy Stamp & Footer (y = 3208)
     ctx.fillStyle = PALETTE.dim;
     ctx.font = `400 20px ${F}`;
     ctx.textAlign = 'center';
-    ctx.fillText(`100% 本地离线生成 · ${privMode === 'off' ? '未脱敏原貌版' : '已启用隐私脱敏'} · ai-annual-report`, W / 2, 2452 + yOff);
+    ctx.fillText(`100% 本地离线生成 · ${privMode === 'off' ? '未脱敏原貌版' : '已启用隐私脱敏'} · ai-annual-report`, W / 2, 3208);
     ctx.textAlign = 'left';
   }
 

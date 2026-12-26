@@ -97,6 +97,18 @@ function mergeInsightsIntoView(view, insights) {
       view.milestones.maxSubagentsTask.safeTitle = ref.safeTitle;
     }
   }
+  if (view.costReport?.topCostProjects) {
+    for (const cp of view.costReport.topCostProjects) {
+      const ref = byShortId.get(cp.shortId) || byId.get(cp.id);
+      if (ref) {
+        cp.title = ref.title;
+        cp.safeTitle = ref.safeTitle;
+      }
+    }
+    if (view.costReport.topCostProject) {
+      view.costReport.topCostProject = view.costReport.topCostProjects[0] || view.costReport.topCostProject;
+    }
+  }
 
   // Burn rate notes
   const brNotes = viewIns.burnRateNotes || insights.burnRateNotes;

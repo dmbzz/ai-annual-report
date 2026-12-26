@@ -12,6 +12,7 @@ import {
   sanitizeSummary,
   sanitizePath,
   formatModelName,
+  getModelPricing,
   estimatePricing,
   stripForbidden,
 } from './sanitizer.mjs';
@@ -261,6 +262,9 @@ function buildView(viewId, adapters, opts, projectMap = null) {
 
   // Aggregate per-task stats first to build stable safe titles
   const taskStats = new Map();
+  const projectWorkstreamCost = new Map();
+  const projectModelCost = new Map();
+  const projectDayCost = new Map();
   let tot = 0, inp = 0, cr = 0, out = 0, net = 0;
   let estCost = 0, estNoCache = 0;
   let minTokMs = Infinity, maxTokMs = 0;
@@ -274,6 +278,32 @@ function buildView(viewId, adapters, opts, projectMap = null) {
     const price = estimatePricing(ev.model, ev.inp, ev.cr, ev.out, ev.platform);
     estCost += price.actual;
     estNoCache += price.noCache;
+
+    // Track per-project internal cost breakdowns
+    if (ev.projectGroup && ev.workstream) {
+      let wsM = projectWorkstreamCost.get(ev.projectKey);
+      if (!wsM) { wsM = new Map(); projectWorkstreamCost.set(ev.projectKey, wsM); }
+      const wl = ev.workstream.label;
+      const wa = wsM.get(wl) || { label: wl, safeLabel: stripForbidden(ev.workstream.safeLabel || wl), tot: 0, net: 0, steps: 0, costActual: 0, costNoCache: 0 };
+      wa.tot += ev.tot; wa.net += ev.net; wa.steps++; wa.costActual += price.actual; wa.costNoCache += price.noCache;
+      wsM.set(wl, wa);
+    }
+    {
+      let pmM = projectModelCost.get(ev.projectKey);
+      if (!pmM) { pmM = new Map(); projectModelCost.set(ev.projectKey, pmM); }
+      const mi = formatModelName(ev.model, ev.platform);
+      const mk = `${ev.platform}|${ev.model}`;
+      const ma = pmM.get(mk) || { label: mi.displayName, safeLabel: mi.displayName, platform: ev.platform, tot: 0, steps: 0, costActual: 0, costNoCache: 0 };
+      ma.tot += ev.tot; ma.steps++; ma.costActual += price.actual; ma.costNoCache += price.noCache;
+      pmM.set(mk, ma);
+    }
+    {
+      let pdM = projectDayCost.get(ev.projectKey);
+      if (!pdM) { pdM = new Map(); projectDayCost.set(ev.projectKey, pdM); }
+      const da = pdM.get(ev.ymd) || { ymd: ev.ymd, ym: ev.ym, tot: 0, steps: 0, costActual: 0 };
+      da.tot += ev.tot; da.steps++; da.costActual += price.actual;
+      pdM.set(ev.ymd, da);
+    }
 
     const pAcc = byPlatform.get(ev.platform) || {
       id: ev.platform,
@@ -297,11 +327,13 @@ function buildView(viewId, adapters, opts, projectMap = null) {
       projectGroup: ev.projectGroup || null,
       id: ev.projectGroup ? ev.projectGroup.id : ev.rootId,
       tot: 0, net: 0, inp: 0, cr: 0, out: 0, steps: 0,
+      costActual: 0, costNoCache: 0, costSavings: 0,
       minMs: Infinity, maxMs: 0,
     };
     ts.platforms.add(ev.platform);
     ts.memberKeys.add(ev.rawTaskKey);
     ts.tot += ev.tot; ts.net += ev.net; ts.inp += ev.inp; ts.cr += ev.cr; ts.out += ev.out; ts.steps++;
+    ts.costActual += price.actual; ts.costNoCache += price.noCache; ts.costSavings += price.savings;
     if (ev.ms < ts.minMs) ts.minMs = ev.ms;
     if (ev.ms > ts.maxMs) ts.maxMs = ev.ms;
     taskStats.set(ev.projectKey, ts);
@@ -346,6 +378,9 @@ function buildView(viewId, adapters, opts, projectMap = null) {
         cr: ts.cr,
         out: ts.out,
         steps: ts.steps,
+        costActual: +ts.costActual.toFixed(2),
+        costNoCache: +ts.costNoCache.toFixed(2),
+        costSavings: +ts.costSavings.toFixed(2),
         subagents: subagentSum,
         startDate: toLocalParts(ts.minMs, tzOffsetMin)?.ymd || '',
         endDate: toLocalParts(ts.maxMs, tzOffsetMin)?.ymd || '',
@@ -391,6 +426,9 @@ function buildView(viewId, adapters, opts, projectMap = null) {
       cr: ts.cr,
       out: ts.out,
       steps: ts.steps,
+      costActual: +ts.costActual.toFixed(2),
+      costNoCache: +ts.costNoCache.toFixed(2),
+      costSavings: +ts.costSavings.toFixed(2),
       subagents: raw.subagents?.size || 0,
       startDate: toLocalParts(ts.minMs, tzOffsetMin)?.ymd || '',
       endDate: toLocalParts(ts.maxMs, tzOffsetMin)?.ymd || '',
@@ -565,26 +603,41 @@ function buildView(viewId, adapters, opts, projectMap = null) {
   const lateNightNet = hourly.slice(0, 6).reduce((s, x) => s + x.net, 0);
   const lateNightSteps = hourly.slice(0, 6).reduce((s, x) => s + x.steps, 0);
 
-  // Models breakdown
+  // Models breakdown (full un-truncated list with standard API pricing metadata)
   const modelMap = new Map();
   for (const ev of events) {
     const info = formatModelName(ev.model, ev.platform);
+    const pricing = getModelPricing(ev.model, ev.platform);
+    const evPrice = estimatePricing(ev.model, ev.inp, ev.cr, ev.out, ev.platform);
     const key = `${ev.platform}|${ev.model}`;
     const acc = modelMap.get(key) || {
-      rawModel: ev.model,
+      rawModel: pricing.isFreeOrLocal && /[a-z]:[\\/]/i.test(String(ev.model || '')) ? 'local-gguf-model' : ev.model,
       displayName: info.displayName,
       family: info.family,
       tier: info.tier,
       platform: ev.platform,
-      tot: 0, net: 0, out: 0, steps: 0,
+      tot: 0, net: 0, inp: 0, cr: 0, out: 0, steps: 0,
+      costActual: 0, costNoCache: 0, costSavings: 0,
+      rateIn: pricing.rateIn,
+      rateCache: pricing.rateCache,
+      rateOut: pricing.rateOut,
+      isFreeOrLocal: pricing.isFreeOrLocal,
+      commercialRateIn: pricing.commercialRateIn,
+      commercialRateCache: pricing.commercialRateCache,
+      commercialRateOut: pricing.commercialRateOut,
+      priceTierLabel: pricing.priceTierLabel,
     };
-    acc.tot += ev.tot; acc.net += ev.net; acc.out += ev.out; acc.steps++;
+    acc.tot += ev.tot; acc.net += ev.net; acc.inp += ev.inp; acc.cr += ev.cr; acc.out += ev.out; acc.steps++;
+    acc.costActual += evPrice.actual; acc.costNoCache += evPrice.noCache; acc.costSavings += evPrice.savings;
     modelMap.set(key, acc);
   }
   const models = [...modelMap.values()]
     .sort((a, b) => b.tot - a.tot)
     .map((m) => ({
       ...m,
+      costActual: +m.costActual.toFixed(4),
+      costNoCache: +m.costNoCache.toFixed(4),
+      costSavings: +m.costSavings.toFixed(4),
       pctTot: tot > 0 ? +(m.tot / tot * 100).toFixed(1) : 0,
       pctNet: net > 0 ? +(m.net / net * 100).toFixed(1) : 0,
     }));
@@ -861,6 +914,112 @@ function buildView(viewId, adapters, opts, projectMap = null) {
   const threeBodyBooksApprox = +(outputChineseCharsApprox / 880000).toFixed(1);
   const tenKWordPapersApprox = Math.round(outputChineseCharsApprox / 10000);
 
+  // Standard API cost summary & costliest projects ranking (RMB at default 7.20)
+  const FX = 7.2;
+  const totalActualUsd = +estCost.toFixed(2);
+  const totalNoCacheUsd = +estNoCache.toFixed(2);
+  const totalSavingsUsd = +Math.max(0, estNoCache - estCost).toFixed(2);
+
+  // Enrich every topTask with RMB cost fields, internal costBreakdown & peakCostDay
+  for (const t of topTasks) {
+    const pCost = t.costActual || 0;
+    t.costActualCny = Math.round(pCost * FX);
+    t.costNoCacheCny = Math.round((t.costNoCache || 0) * FX);
+    t.costSavingsCny = Math.round((t.costSavings || 0) * FX);
+    t.shareCostPct = totalActualUsd > 0 ? +(pCost / totalActualUsd * 100).toFixed(1) : 0;
+
+    const wsM = t.isMerged ? projectWorkstreamCost.get(t.taskKey) : null;
+    if (wsM && wsM.size > 0) {
+      t.costBreakdown = [...wsM.values()]
+        .sort((a, b) => b.costActual - a.costActual)
+        .map((w) => ({
+          label: w.label,
+          safeLabel: stripForbidden(w.safeLabel),
+          costCny: Math.round(w.costActual * FX),
+          costNoCacheCny: Math.round(w.costNoCache * FX),
+          sharePct: pCost > 0 ? +(w.costActual / pCost * 100).toFixed(1) : 0,
+          tot: w.tot,
+          steps: w.steps,
+          kind: 'workstream',
+        }));
+    } else {
+      const pmM = projectModelCost.get(t.taskKey);
+      t.costBreakdown = pmM
+        ? [...pmM.values()]
+            .sort((a, b) => b.costActual - a.costActual)
+            .slice(0, 4)
+            .map((m) => ({
+              label: m.label,
+              safeLabel: m.safeLabel,
+              costCny: Math.round(m.costActual * FX),
+              costNoCacheCny: Math.round(m.costNoCache * FX),
+              sharePct: pCost > 0 ? +(m.costActual / pCost * 100).toFixed(1) : 0,
+              tot: m.tot,
+              steps: m.steps,
+              kind: 'model',
+            }))
+        : [];
+    }
+
+    const pdM = projectDayCost.get(t.taskKey);
+    if (pdM && pdM.size > 0) {
+      const bestD = [...pdM.values()].sort((a, b) => b.costActual - a.costActual)[0];
+      t.peakCostDay = { ymd: bestD.ymd, ym: bestD.ym, costCny: Math.round(bestD.costActual * FX), tot: bestD.tot, steps: bestD.steps };
+    } else {
+      t.peakCostDay = null;
+    }
+  }
+
+  // Enrich deep-dive workstreams with cost fields
+  if (topProjectDeepDive && Array.isArray(topProjectDeepDive.workstreams)) {
+    const top1Key = topTasks[0]?.taskKey;
+    const wsM = top1Key ? projectWorkstreamCost.get(top1Key) : null;
+    const top1Cost = topTasks[0]?.costActual || 0;
+    for (const w of topProjectDeepDive.workstreams) {
+      const hit = wsM?.get(w.label);
+      if (hit) {
+        w.costActualCny = Math.round(hit.costActual * FX);
+        w.costSharePct = top1Cost > 0 ? +(hit.costActual / top1Cost * 100).toFixed(1) : 0;
+      }
+    }
+  }
+
+  const topCostProjects = [...topTasks]
+    .sort((a, b) => (b.costActual || 0) - (a.costActual || 0))
+    .slice(0, 10)
+    .map((t) => ({
+      id: t.id,
+      shortId: t.shortId,
+      platform: t.platform,
+      title: t.title,
+      safeTitle: stripForbidden(t.safeTitle),
+      tot: t.tot,
+      steps: t.steps,
+      rawSummary: t.rawSummary,
+      safeSummary: stripForbidden(t.safeSummary),
+      costActual: t.costActual || 0,
+      costNoCache: t.costNoCache || 0,
+      costSavings: t.costSavings || 0,
+      costActualCny: t.costActualCny,
+      costNoCacheCny: t.costNoCacheCny,
+      costSavingsCny: t.costSavingsCny,
+      shareCostPct: t.shareCostPct,
+      costBreakdown: t.costBreakdown,
+      peakCostDay: t.peakCostDay,
+    }));
+  const costReport = {
+    fxRate: FX,
+    totalActualUsd,
+    totalNoCacheUsd,
+    totalSavingsUsd,
+    totalActualCny: Math.round(totalActualUsd * FX),
+    totalNoCacheCny: Math.round(totalNoCacheUsd * FX),
+    totalSavingsCny: Math.round(totalSavingsUsd * FX),
+    savingsPct: totalNoCacheUsd > 0 ? +(totalSavingsUsd / totalNoCacheUsd * 100).toFixed(1) : 0,
+    topCostProject: topCostProjects[0] || null,
+    topCostProjects,
+  };
+
   return {
     id: viewId,
     meta: {
@@ -922,7 +1081,8 @@ function buildView(viewId, adapters, opts, projectMap = null) {
     lateNightNet,
     lateNightSteps,
     weekday,
-    models: models.slice(0, 12),
+    models,
+    costReport,
     tools: toolsList.slice(0, 9),
     milestones: {
       maxStepsTask: maxStepsTask
